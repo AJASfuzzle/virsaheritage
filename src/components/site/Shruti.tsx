@@ -181,7 +181,6 @@ export function Shruti() {
                 <div className="flex items-start justify-between">
                   <div className="min-w-0 flex-1">
                     <div className="font-display text-3xl break-words">{l.name}</div>
-                    {l.nativeName && <div className="mt-1 text-sm text-muted-foreground" data-i18n-skip dir="auto">{l.nativeName}</div>}
                     <div className="mt-1 text-xs uppercase tracking-[0.22em] text-muted-foreground">
                       {l.region}
                     </div>
@@ -190,8 +189,6 @@ export function Shruti() {
                     {l.status}
                   </span>}
                 </div>
-
-                {(l.family || l.script) && <div className="mt-4 text-xs text-muted-foreground">{[l.family, l.script && `${l.script} script`].filter(Boolean).join(" · ")}</div>}
 
                 <div className="mt-auto">{audioControl(l)}</div>
 
@@ -210,11 +207,10 @@ export function Shruti() {
         <DialogContent aria-describedby={undefined} className="max-h-[85vh] overflow-y-auto rounded-3xl">
           {selected && <>
             <DialogTitle className="pr-6 font-display text-3xl">{selected.name}</DialogTitle>
-            {selected.nativeName && <p data-i18n-skip dir="auto">{selected.nativeName}</p>}
             <p className="text-sm text-muted-foreground">{selected.region}</p>
-            {(selected.family || selected.script) && <p className="text-sm text-muted-foreground">{[selected.family, selected.script && `${selected.script} script`].filter(Boolean).join(" · ")}</p>}
-            {selected.speakers && <p className="text-sm text-muted-foreground">{selected.speakers} speakers</p>}
             {audioControl(selected)}
+            {selected.speakers && <p className="text-sm text-muted-foreground">{selected.speakers} speakers</p>}
+            {selected.status && <span className={`w-fit rounded-full px-2.5 py-1 text-[10px] uppercase tracking-[0.2em] ring-1 ${statusClass[selected.status]}`}>{selected.status}</span>}
           </>}
         </DialogContent>
       </Dialog>
