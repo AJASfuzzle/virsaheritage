@@ -7,10 +7,12 @@
 # Kitab expansion
 - [x] Remove “(India, 2011 mother tongue)” from speaker labels; verified cards and details.
 - [x] Add sourced speaker counts for twelve named entries, including Paniya; retain estimate/combined-count labels where necessary.
-- [ ] Kurumba combined speaker total remains unverified: the label covers several varieties, and the available community population must not be substituted for speakers.
+- [x] Add Sherdukpen's sourced ~4,500 speaker estimate.
+- [ ] Kurumba count awaits the owner's choice: census-category ~24,200 or leave unfilled; no verified all-varieties total.
 - [x] Use consistent simple cards and details, without descriptions or extra metadata.
 - [x] Owner-supplied phrases connected for 19 languages; remove speech icons only for Kota, Kurumba, Nocte and Sherdukpen.
-- [ ] Connect Paniya, Toto and Kinnauri phrases: waiting for the owner to resend their phrases, which are absent from the two accessible screenshots. Icons restored with playback pending.
+- [x] Find and connect sourced Paniya, Toto and Kinnauri phrases; keep their speech buttons.
+- [x] Verify updated phrases, enabled controls and Sherdukpen count on cards and details; 35 catalogue tests pass.
 - [x] Speaker counts show the number only, no brackets or notes. Galo, Sherdukpen and Sumi counts remain unfilled.
 - [x] Add requested missing languages with source-backed facts and no duplicate entries.
 - [x] Connect archive and homepage totals to the catalogue; preserve filters and leave the existing heritage-only Atlas pins unchanged (no language pins currently exist).

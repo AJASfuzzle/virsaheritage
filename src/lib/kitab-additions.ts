@@ -287,11 +287,15 @@ export const additionalLanguages: LanguageAddition[] = [
   },
   {
     "name": "Kinnauri",
+    // Pangi dialect, Takahashi (2021), example 52a. Remove the morphological boundary dot for speech.
+    "phrase": "ham biō",
+    "meaning": "Where are you going?",
     "region": "Kinnaur, Himachal Pradesh",
     "family": "Sino-Tibetan",
     "sources": [
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
-      "https://www.endangeredlanguages.com/elp-language/4373"
+      "https://www.endangeredlanguages.com/elp-language/4373",
+      "https://hdl.handle.net/2433/263984"
     ],
     "speakers": "~83,400"
   },
@@ -483,6 +487,9 @@ export const additionalLanguages: LanguageAddition[] = [
   },
   {
     "name": "Paniya",
+    // Shajan (2017), printed p. 86, Paniya-language column; Wayanad speech transcription.
+    "phrase": "ninnə pēru ennatēi?",
+    "meaning": "What is your name?",
     // 2011 Pania mother-tongue row: 22,808, not ethnic population.
     "speakers": "~22,800",
     "region": "Kerala · Nilgiris",
@@ -490,7 +497,8 @@ export const additionalLanguages: LanguageAddition[] = [
     "sources": [
       "https://public-pages-files-2025.frontiersin.org/articles/1538482/file/data_sheet_1.pdf/1538482_data-sheet_1/1",
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
-      "https://en.wikipedia.org/wiki/Paniya_language"
+      "https://en.wikipedia.org/wiki/Paniya_language",
+      "https://www.crdeepjournal.org/wp-content/uploads/2017/08/Vol-5-2-5-GJCR.pdf"
     ],
     "nativeName": "പണിയ"
   },
@@ -597,11 +605,14 @@ export const additionalLanguages: LanguageAddition[] = [
   },
   {
     "name": "Sherdukpen",
+    // Lieberherr & Bodt (2017): Rupa perhaps 3,000 + Shergaon perhaps 1,500 speakers.
+    "speakers": "~4,500",
     "region": "West Kameng, Arunachal Pradesh",
     "family": "Sino-Tibetan",
     "sources": [
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
-      "https://www.omniglot.com/language/numbers/sherdukpen.htm"
+      "https://www.omniglot.com/language/numbers/sherdukpen.htm",
+      "https://escholarship.org/content/qt4t27h5fg/qt4t27h5fg.pdf"
     ],
     "nativeName": "Mey nyuk"
   },
@@ -708,6 +719,9 @@ export const additionalLanguages: LanguageAddition[] = [
   },
   {
     "name": "Toto",
+    // Greeting attested by the foundation working with the Toto Young Group in Totopara.
+    "phrase": "Garaani Shengja!",
+    "meaning": "Greetings!",
     "speakers": "~1,500",
     "region": "Totopara, West Bengal",
     "family": "Sino-Tibetan",
@@ -715,7 +729,8 @@ export const additionalLanguages: LanguageAddition[] = [
       "https://idioma.in/languages/toto",
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2025/dec/doc2025125718201.pdf",
-      "https://www.omniglot.com/writing/toto.htm"
+      "https://www.omniglot.com/writing/toto.htm",
+      "https://www.linkedin.com/posts/pipilitarafoundation_tungtungkamu2026-totopara-totocommunity-activity-7528512579959328768-fVyd"
     ],
     "status": "Endangered",
     "statusSource": "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2025/dec/doc2025125718201.pdf",

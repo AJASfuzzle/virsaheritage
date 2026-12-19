@@ -27,6 +27,7 @@ describe("Kitab expansion", () => {
     ["Adi", "~110,300"], ["Monpa", "~13,700"],
     ["Ainu", "~15"], ["Amharic", "~35 M"], ["Khmer", "~19 M"],
     ["Onge", "~96"], ["Toto", "~1,500"], ["Tangsa", "~38,600"],
+    ["Sherdukpen", "~4,500"],
   ])("shows the sourced speaker count for %s", (name, count) => {
     const lang = languages.find((entry) => entry.name === name);
     expect(lang?.speakers).toBe(count);
@@ -35,6 +36,18 @@ describe("Kitab expansion", () => {
   it("does not substitute Kurumba community population for a speaker total", () => {
     expect(languages.find((entry) => entry.name === "Kurumba")?.speakers).toBeUndefined();
     expect(languages.filter((entry) => entry.name === "Paniya")).toHaveLength(1);
+  });
+  it.each([
+    ["Paniya", "ninnə pēru ennatēi?", "What is your name?", "https://www.crdeepjournal.org/wp-content/uploads/2017/08/Vol-5-2-5-GJCR.pdf"],
+    ["Toto", "Garaani Shengja!", "Greetings!", "https://www.linkedin.com/posts/pipilitarafoundation_tungtungkamu2026-totopara-totocommunity-activity-7528512579959328768-fVyd"],
+    ["Kinnauri", "ham biō", "Where are you going?", "https://hdl.handle.net/2433/263984"],
+  ])("connects the sourced %s phrase to speech", (name, phrase, meaning, source) => {
+    const lang = languages.find((entry) => entry.name === name);
+    if (!lang) throw new Error(`Missing ${name}`);
+    expect(languageAudio(lang).text).toBe(phrase);
+    expect(lang.meaning).toBe(meaning);
+    expect(lang.sources).toContain(source);
+    expect(hasLanguageSpeechControl(lang)).toBe(true);
   });
   it("shows speaker counts with no brackets, notes or sources", () => {
     for (const lang of languages) expect(lang.speakers ?? "", lang.name).not.toMatch(/[()[\]]/);
@@ -81,7 +94,7 @@ describe("Kitab expansion", () => {
       expect(languageAudio(lang)).toMatchObject({ text: lang.phrase?.trim() ?? "", label: "Language phrase" });
     }
     expect(languages.filter((l) => !l.phrase).map((l) => l.name).sort()).toEqual(
-      ["Kinnauri", "Kota", "Kurumba", "Nocte", "Paniya", "Sherdukpen", "Toto"],
+      ["Kota", "Kurumba", "Nocte", "Sherdukpen"],
     );
   });
   it("carries no description on any language", () => {
