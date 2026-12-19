@@ -33,8 +33,10 @@ describe("Kitab expansion", () => {
     expect(lang?.speakers).toBe(count);
     expect(lang?.sources?.length).toBeGreaterThan(0);
   });
-  it("does not substitute Kurumba community population for a speaker total", () => {
-    expect(languages.find((entry) => entry.name === "Kurumba")?.speakers).toBeUndefined();
+  it("uses the owner-selected Kuruba/Kurumba census mother-tongue count", () => {
+    const kurumba = languages.find((entry) => entry.name === "Kurumba");
+    expect(kurumba?.speakers).toBe("~24,200");
+    expect(kurumba?.sources).toContain("https://langlex.com/cens/MTProfile.php?mtname=Kuruba%2FKurumba");
     expect(languages.filter((entry) => entry.name === "Paniya")).toHaveLength(1);
   });
   it.each([

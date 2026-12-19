@@ -479,10 +479,14 @@ export const additionalLanguages: LanguageAddition[] = [
   },
   {
     "name": "Kurumba",
+    // Owner-selected Census 2011 Kuruba/Kurumba mother-tongue category: 24,189,
+    // grouped under Kannada; not a verified combined total of all Kurumba varieties.
+    "speakers": "~24,200",
     "region": "Nilgiris, Tamil Nadu · Kerala · Karnataka",
     "family": "Dravidian",
     "sources": [
-      "https://dobes.mpi.nl/posters/print/eurasia-kurumba-print.pdf"
+      "https://dobes.mpi.nl/posters/print/eurasia-kurumba-print.pdf",
+      "https://langlex.com/cens/MTProfile.php?mtname=Kuruba%2FKurumba"
     ]
   },
   {

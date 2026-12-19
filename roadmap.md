@@ -8,7 +8,7 @@
 - [x] Remove “(India, 2011 mother tongue)” from speaker labels; verified cards and details.
 - [x] Add sourced speaker counts for twelve named entries, including Paniya; retain estimate/combined-count labels where necessary.
 - [x] Add Sherdukpen's sourced ~4,500 speaker estimate.
-- [ ] Kurumba count awaits the owner's choice: census-category ~24,200 or leave unfilled; no verified all-varieties total.
+- [x] Use the owner's selected Kuruba/Kurumba census-category count, ~24,200; retain scope in supporting records.
 - [x] Use consistent simple cards and details, without descriptions or extra metadata.
 - [x] Owner-supplied phrases connected for 19 languages; remove speech icons only for Kota, Kurumba, Nocte and Sherdukpen.
 - [x] Find and connect sourced Paniya, Toto and Kinnauri phrases; keep their speech buttons.
