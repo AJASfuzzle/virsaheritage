@@ -46,8 +46,8 @@ const rawLanguages: Array<Omit<Lang, "voiceId"> & { voiceId?: string }> = [
   { name: "Sanskrit", region: "Pan-Indian", speakers: "~25,000", status: "Endangered", phrase: "सर्वे भवन्तु सुखिनः", meaning: "May all beings be happy." },
   { name: "Assamese", region: "Assam", speakers: "~15 M", status: "Stable", phrase: "আপুনি কেনে আছে?", meaning: "How are you?" },
   { name: "Odia", region: "Odisha", speakers: "~37 M", status: "Stable", phrase: "ଆପଣ କେମିତି ଅଛନ୍ତି?", meaning: "How are you?" },
-  { name: "Nepali", region: "Sikkim · Darjeeling", speakers: "~2.9 M (India)", status: "Stable", phrase: "नमस्कार, सन्चै हुनुहुन्छ?", meaning: "Hello, are you well?" },
-  { name: "Sindhi", region: "Kutch · diaspora", speakers: "~2.7 M (India)", status: "Vulnerable", phrase: "توهان ڪيئن آهيو؟", meaning: "How are you?" },
+  { name: "Nepali", region: "Sikkim · Darjeeling", speakers: "~2.9 M", status: "Stable", phrase: "नमस्कार, सन्चै हुनुहुन्छ?", meaning: "Hello, are you well?" },
+  { name: "Sindhi", region: "Kutch · diaspora", speakers: "~2.7 M", status: "Vulnerable", phrase: "توهان ڪيئن آهيو؟", meaning: "How are you?" },
   // --- Regional, endangered & indigenous ---
   { name: "Bhojpuri", region: "Bihar · Uttar Pradesh", speakers: "~50 M", status: "Stable", phrase: "रउआ कइसन बानी?", meaning: "How are you?" },
   { name: "Garo", region: "Meghalaya", speakers: "~1.1 M", status: "Vulnerable", phrase: "Nama gipin?", meaning: "Are you well?" },

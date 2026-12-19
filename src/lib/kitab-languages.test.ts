@@ -11,11 +11,13 @@ const requested = [
 describe("Kitab expansion", () => {
   it.each([
     ["Sora (Saora)", "~409,500"], ["Kuvi", "~43,900"],
-    ["Birhor", "~2,000 (estimate)"], ["Asur", "~7,000 (estimate)"],
-    ["Malto", "~235,000"], ["Sadri (Nagpuri)", "~5.11 M (Sadri + Nagpuria)"],
-    ["Lambadi (Banjara)", "~3.28 M"], ["Kota", "~900 (estimate)"],
-    ["Paniya", "~22,800"], ["Beary", "2 M+ (estimate)"],
+    ["Birhor", "~2,000"], ["Asur", "~7,000"],
+    ["Malto", "~235,000"], ["Sadri (Nagpuri)", "~5.11 M"],
+    ["Lambadi (Banjara)", "~3.28 M"], ["Kota", "~900"],
+    ["Paniya", "~22,800"], ["Beary", "2 M+"],
     ["Adi", "~110,300"], ["Monpa", "~13,700"],
+    ["Ainu", "~15"], ["Amharic", "~35 M"], ["Khmer", "~19 M"],
+    ["Onge", "~96"], ["Toto", "~1,500"], ["Tangsa", "~38,600"],
   ])("shows the sourced speaker count for %s", (name, count) => {
     const lang = languages.find((entry) => entry.name === name);
     expect(lang?.speakers).toBe(count);
@@ -25,9 +27,29 @@ describe("Kitab expansion", () => {
     expect(languages.find((entry) => entry.name === "Kurumba")?.speakers).toBeUndefined();
     expect(languages.filter((entry) => entry.name === "Paniya")).toHaveLength(1);
   });
-  it("keeps speaker counts free of the removed census suffix", () => {
-    for (const lang of languages) {
-      expect(lang.speakers ?? "", lang.name).not.toContain("India, 2011 mother tongue");
+  it("shows speaker counts with no brackets, notes or sources", () => {
+    for (const lang of languages) expect(lang.speakers ?? "", lang.name).not.toMatch(/[()[\]]/);
+  });
+  it("uses the owner's phrases for the nineteen listed languages", () => {
+    const phrases = {
+      Kharia: "Ighay ay bar?", "Sadri (Nagpuri)": "तोर नाम का हेके?", "Lambadi (Banjara)": "राम राम",
+      Adi: "Ngo aidung", Monpa: "Nan wa ga de le?", Wancho: "Bəle", Tangsa: "Dzäkdzi rämri",
+      "Sumi (Sema)": "Oshikimthi", "Thadou (Kuki)": "Kalem Uve!", Rengma: "Lonyu kegwa",
+      Dimasa: "Ning barani?", Rabha: "Nem phar", Tiwa: "Nuwane puluga mande",
+      Asur: "जोहार", Birhor: "जोहार", Malto: "जोहार", Juang: "ନମସ୍କାର / ଜୋହାର",
+      Onge: "Konyune onorange-tanka?", Beary: "ಎಂಗನ ಉಲ್ಲ?",
+    };
+    for (const [name, phrase] of Object.entries(phrases)) {
+      const lang = languages.find((entry) => entry.name === name);
+      if (!lang) throw new Error(`Missing ${name}`);
+      expect(languageAudio(lang).text, name).toBe(phrase);
+    }
+  });
+  it("gives Kota, Kurumba, Nocte and Sherdukpen no speech clip", () => {
+    for (const name of ["Kota", "Kurumba", "Nocte", "Sherdukpen"]) {
+      const lang = languages.find((entry) => entry.name === name);
+      if (!lang) throw new Error(`Missing ${name}`);
+      expect(languageAudio(lang).text, name).toBe("");
     }
   });
   it("sends the ten sourced north India and Odisha phrases to speech unchanged", () => {
@@ -45,11 +67,13 @@ describe("Kitab expansion", () => {
       expect(lang.sources?.length, name).toBeGreaterThan(1);
     }
   });
-  it("plays a real phrase in the language for every entry, never an English introduction", () => {
+  it("plays the language's own phrase wherever one exists, never an English introduction", () => {
     for (const lang of languages) {
-      expect(lang.phrase?.trim(), lang.name).toBeTruthy();
-      expect(languageAudio(lang)).toMatchObject({ text: lang.phrase, label: "Language phrase" });
+      expect(languageAudio(lang)).toMatchObject({ text: lang.phrase?.trim() ?? "", label: "Language phrase" });
     }
+    expect(languages.filter((l) => !l.phrase).map((l) => l.name).sort()).toEqual(
+      ["Kinnauri", "Kota", "Kurumba", "Nocte", "Paniya", "Sherdukpen", "Toto"],
+    );
   });
   it("carries no description on any language", () => {
     for (const lang of languages) expect(lang).not.toHaveProperty("intro");

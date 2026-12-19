@@ -109,6 +109,8 @@ export function Shruti() {
     const isPlaying = playing === lang.name;
     const isLoading = loading === lang.name;
     const clip = languageAudio(lang);
+    // No verified phrase: show no speech control rather than a silent button.
+    if (!clip.text) return null;
     return (
       <div className="mt-6 flex items-center gap-3 rounded-2xl bg-background/40 p-3 ring-1 ring-white/5">
         <Button

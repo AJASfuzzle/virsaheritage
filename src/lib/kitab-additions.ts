@@ -346,6 +346,9 @@ export const additionalLanguages: LanguageAddition[] = [
   },
   {
     "name": "Juang",
+    // Phrase supplied by the site owner.
+    "phrase": "ନମସ୍କାର / ଜୋହାର",
+    "meaning": "Greeting",
     "region": "Odisha",
     "family": "Austroasiatic · Munda",
     "sources": [
@@ -358,8 +361,11 @@ export const additionalLanguages: LanguageAddition[] = [
   },
   {
     "name": "Birhor",
+    // Phrase supplied by the site owner.
+    "phrase": "जोहार",
+    "meaning": "Greeting",
     // 2007 language-speaker estimate, not ethnic population.
-    "speakers": "~2,000 (estimate)",
+    "speakers": "~2,000",
     "region": "Jharkhand and adjoining states",
     "family": "Austroasiatic · Munda",
     "sources": [
@@ -376,8 +382,11 @@ export const additionalLanguages: LanguageAddition[] = [
   },
   {
     "name": "Asur",
+    // Phrase supplied by the site owner.
+    "phrase": "जोहार",
+    "meaning": "Greeting",
     // 2007 speaker estimate cited by the 2020 grammatical sketch.
-    "speakers": "~7,000 (estimate)",
+    "speakers": "~7,000",
     "region": "Jharkhand",
     "family": "Austroasiatic · Munda",
     "sources": [
@@ -388,6 +397,9 @@ export const additionalLanguages: LanguageAddition[] = [
   },
   {
     "name": "Kharia",
+    // Phrase supplied by the site owner.
+    "phrase": "Ighay ay bar?",
+    "meaning": "How are you?",
     "region": "Jharkhand · Odisha",
     "family": "Austroasiatic · Munda",
     "sources": [
@@ -400,6 +412,9 @@ export const additionalLanguages: LanguageAddition[] = [
   },
   {
     "name": "Malto",
+    // Phrase supplied by the site owner.
+    "phrase": "जोहार",
+    "meaning": "Greeting",
     // 2011 MALTO language aggregate: 234,991.
     "speakers": "~235,000",
     "region": "Rajmahal Hills, Jharkhand",
@@ -412,8 +427,11 @@ export const additionalLanguages: LanguageAddition[] = [
   },
   {
     "name": "Sadri (Nagpuri)",
+    // Phrase supplied by the site owner.
+    "phrase": "तोर नाम का हेके?",
+    "meaning": "What is your name?",
     // Combined separate 2011 rows: Sadan/Sadri 4,345,677 + Nagpuria 763,014 = 5,108,691.
-    "speakers": "~5.11 M (Sadri + Nagpuria)",
+    "speakers": "~5.11 M",
     "region": "Jharkhand and adjoining eastern India",
     "family": "Indo-European · Indo-Aryan",
     "sources": [
@@ -426,6 +444,9 @@ export const additionalLanguages: LanguageAddition[] = [
   },
   {
     "name": "Lambadi (Banjara)",
+    // Phrase supplied by the site owner.
+    "phrase": "राम राम",
+    "meaning": "Greeting",
     // 2011 Lamani/Lambadi/Labani row: 3,276,548. Excludes separate Banjari and Sugali rows.
     "speakers": "~3.28 M",
     "region": "Karnataka · Telangana · Deccan",
@@ -441,7 +462,7 @@ export const additionalLanguages: LanguageAddition[] = [
   {
     "name": "Kota",
     // 2007 native-speaker estimate, from ELP citing Ethnologue 16.
-    "speakers": "~900 (estimate)",
+    "speakers": "~900",
     "region": "Nilgiris, Tamil Nadu",
     "family": "Dravidian",
     "sources": [
@@ -475,8 +496,11 @@ export const additionalLanguages: LanguageAddition[] = [
   },
   {
     "name": "Beary",
+    // Phrase supplied by the site owner.
+    "phrase": "ಎಂಗನ ಉಲ್ಲ?",
+    "meaning": "How are you?",
     // 2021 academy estimate of worldwide language speakers; methodology not supplied.
-    "speakers": "2 M+ (estimate)",
+    "speakers": "2 M+",
     "region": "Coastal Karnataka · Northern Kerala",
     "family": "Dravidian",
     "sources": [
@@ -489,6 +513,9 @@ export const additionalLanguages: LanguageAddition[] = [
   },
   {
     "name": "Adi",
+    // Phrase supplied by the site owner.
+    "phrase": "Ngo aidung",
+    "meaning": "I am well",
     // 2011 Adi row: 110,307. Excludes the broader ADI aggregate, which overlaps the separate Galo entry.
     "speakers": "~110,300",
     "region": "Arunachal Pradesh",
@@ -517,6 +544,9 @@ export const additionalLanguages: LanguageAddition[] = [
   },
   {
     "name": "Monpa",
+    // Phrase supplied by the site owner.
+    "phrase": "Nan wa ga de le?",
+    "meaning": "Where are you going?",
     // 2011 Monpa category: 13,703. Not a total for all languages spoken by Monpa communities.
     "speakers": "~13,700",
     "region": "Western Arunachal Pradesh",
@@ -528,6 +558,9 @@ export const additionalLanguages: LanguageAddition[] = [
   },
   {
     "name": "Wancho",
+    // Phrase supplied by the site owner.
+    "phrase": "Bəle",
+    "meaning": "Greeting",
     "region": "Longding, Arunachal Pradesh",
     "family": "Sino-Tibetan",
     "sources": [
@@ -549,9 +582,14 @@ export const additionalLanguages: LanguageAddition[] = [
   },
   {
     "name": "Tangsa",
+    // Phrase supplied by the site owner.
+    "phrase": "Dzäkdzi rämri",
+    "meaning": "Blessings to you",
+    "speakers": "~38,600",
     "region": "Arunachal Pradesh · Assam · Myanmar",
     "family": "Sino-Tibetan",
     "sources": [
+      "https://india-dd.wikidot.com/lang:nst",
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://www.omniglot.com/writing/tangsa.htm"
     ],
@@ -569,6 +607,9 @@ export const additionalLanguages: LanguageAddition[] = [
   },
   {
     "name": "Thadou (Kuki)",
+    // Phrase supplied by the site owner.
+    "phrase": "Kalem Uve!",
+    "meaning": "Welcome",
     "region": "Manipur and adjoining northeastern states",
     "family": "Sino-Tibetan",
     "sources": [
@@ -596,6 +637,9 @@ export const additionalLanguages: LanguageAddition[] = [
   },
   {
     "name": "Sumi (Sema)",
+    // Phrase supplied by the site owner.
+    "phrase": "Oshikimthi",
+    "meaning": "Thank you",
     "region": "Nagaland",
     "family": "Sino-Tibetan",
     "sources": [
@@ -607,6 +651,9 @@ export const additionalLanguages: LanguageAddition[] = [
   },
   {
     "name": "Rengma",
+    // Phrase supplied by the site owner.
+    "phrase": "Lonyu kegwa",
+    "meaning": "Good morning",
     "region": "Nagaland · Assam",
     "family": "Sino-Tibetan",
     "sources": [
@@ -616,6 +663,9 @@ export const additionalLanguages: LanguageAddition[] = [
   },
   {
     "name": "Dimasa",
+    // Phrase supplied by the site owner.
+    "phrase": "Ning barani?",
+    "meaning": "Where are you from?",
     "region": "Assam · Nagaland",
     "family": "Sino-Tibetan",
     "sources": [
@@ -628,6 +678,9 @@ export const additionalLanguages: LanguageAddition[] = [
   },
   {
     "name": "Rabha",
+    // Phrase supplied by the site owner.
+    "phrase": "Nem phar",
+    "meaning": "Good night",
     "region": "Assam · Meghalaya",
     "family": "Sino-Tibetan",
     "sources": [
@@ -640,6 +693,9 @@ export const additionalLanguages: LanguageAddition[] = [
   },
   {
     "name": "Tiwa",
+    // Phrase supplied by the site owner.
+    "phrase": "Nuwane puluga mande",
+    "meaning": "Long time no see",
     "region": "Assam · Meghalaya",
     "family": "Sino-Tibetan",
     "sources": [
@@ -652,9 +708,11 @@ export const additionalLanguages: LanguageAddition[] = [
   },
   {
     "name": "Toto",
+    "speakers": "~1,500",
     "region": "Totopara, West Bengal",
     "family": "Sino-Tibetan",
     "sources": [
+      "https://idioma.in/languages/toto",
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2025/dec/doc2025125718201.pdf",
       "https://www.omniglot.com/writing/toto.htm"
@@ -666,9 +724,14 @@ export const additionalLanguages: LanguageAddition[] = [
   },
   {
     "name": "Onge",
+    // Phrase supplied by the site owner.
+    "phrase": "Konyune onorange-tanka?",
+    "meaning": "How are you?",
+    "speakers": "~96",
     "region": "Little Andaman",
     "family": "Ongan",
     "sources": [
+      "https://idioma.in/languages/onge",
       "https://endangeredlanguages.com/elp-language/onge",
       "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2025/dec/doc2025125718201.pdf",
       "https://www.omniglot.com/writing/onge.htm"
@@ -691,7 +754,7 @@ export const additionalLanguages: LanguageAddition[] = [
     "group": "International",
     "phrase": "Ciao",
     "meaning": "Hello (informal)",
-    "speakers": "~64 M (native; source undated)"
+    "speakers": "~64 M"
   },
   {
     "name": "Greek",
@@ -706,7 +769,7 @@ export const additionalLanguages: LanguageAddition[] = [
     "group": "International",
     "phrase": "Γεια σου",
     "meaning": "Hello (informal, singular)",
-    "speakers": "~13.1 M (2012)"
+    "speakers": "~13.1 M"
   },
   {
     "name": "Hebrew",
@@ -721,7 +784,7 @@ export const additionalLanguages: LanguageAddition[] = [
     "group": "International",
     "phrase": "שלום",
     "meaning": "Hello / peace",
-    "speakers": "~7.4 M (source undated)"
+    "speakers": "~7.4 M"
   },
   {
     "name": "Burmese",
@@ -736,13 +799,15 @@ export const additionalLanguages: LanguageAddition[] = [
     "group": "International",
     "phrase": "မင်္ဂလာပါ",
     "meaning": "Hello",
-    "speakers": "~33 M (native, 2007)"
+    "speakers": "~33 M"
   },
   {
     "name": "Khmer",
+    "speakers": "~19 M",
     "region": "Cambodia · Vietnam · Thailand",
     "family": "Austroasiatic",
     "sources": [
+      "https://en.wikipedia.org/wiki/Khmer_language",
       "https://www.omniglot.com/writing/khmer.htm",
       "https://omniglot.com/language/phrases/hello.htm"
     ],
@@ -765,7 +830,7 @@ export const additionalLanguages: LanguageAddition[] = [
     "group": "International",
     "phrase": "Xin chào",
     "meaning": "Hello",
-    "speakers": "~76 M (source undated)"
+    "speakers": "~76 M"
   },
   {
     "name": "Malay",
@@ -780,7 +845,7 @@ export const additionalLanguages: LanguageAddition[] = [
     "group": "International",
     "phrase": "Selamat pagi",
     "meaning": "Good morning",
-    "speakers": "~18 M (Standard Malay; source undated)"
+    "speakers": "~18 M"
   },
   {
     "name": "Filipino (Tagalog)",
@@ -795,7 +860,7 @@ export const additionalLanguages: LanguageAddition[] = [
     "group": "International",
     "phrase": "Kumusta?",
     "meaning": "How are you?",
-    "speakers": "~22.5 M (Tagalog, Philippines, 2010)"
+    "speakers": "~22.5 M"
   },
   {
     "name": "Hausa",
@@ -810,7 +875,7 @@ export const additionalLanguages: LanguageAddition[] = [
     "group": "International",
     "phrase": "Sannu",
     "meaning": "Hello",
-    "speakers": "~53.7 M (Nigeria, 2018)"
+    "speakers": "~53.7 M"
   },
   {
     "name": "Yoruba",
@@ -825,7 +890,7 @@ export const additionalLanguages: LanguageAddition[] = [
     "group": "International",
     "phrase": "Ẹ káàárọ̀",
     "meaning": "Good morning (respectful)",
-    "speakers": "~43 M (source undated)"
+    "speakers": "~43 M"
   },
   {
     "name": "Zulu",
@@ -840,13 +905,15 @@ export const additionalLanguages: LanguageAddition[] = [
     "group": "International",
     "phrase": "Sawubona",
     "meaning": "Hello (singular)",
-    "speakers": "~11.6 M (native, South Africa; source undated)"
+    "speakers": "~11.6 M"
   },
   {
     "name": "Amharic",
+    "speakers": "~35 M",
     "region": "Ethiopia · diaspora",
     "family": "Afro-Asiatic · Semitic",
     "sources": [
+      "https://en.wikipedia.org/wiki/Amharic",
       "https://www.omniglot.com/writing/amharic.htm",
       "https://omniglot.com/language/phrases/hello.htm"
     ],
@@ -870,7 +937,7 @@ export const additionalLanguages: LanguageAddition[] = [
     "group": "International",
     "phrase": "Rimaykullayki",
     "meaning": "Hello (Cusco Quechua)",
-    "speakers": "~7.7 M (Quechuan languages; source undated)"
+    "speakers": "~7.7 M"
   },
   {
     "name": "Māori",
@@ -886,7 +953,7 @@ export const additionalLanguages: LanguageAddition[] = [
     "group": "International",
     "phrase": "Kia ora",
     "meaning": "Hello",
-    "speakers": "~214,000 (NZ speaking ability, 2023)"
+    "speakers": "~214,000"
   },
   {
     "name": "Welsh",
@@ -902,7 +969,7 @@ export const additionalLanguages: LanguageAddition[] = [
     "group": "International",
     "phrase": "Bore da",
     "meaning": "Good morning",
-    "speakers": "~538,000 (Wales, age 3+, 2021)"
+    "speakers": "~538,000"
   },
   {
     "name": "Irish",
@@ -918,7 +985,7 @@ export const additionalLanguages: LanguageAddition[] = [
     "group": "International",
     "phrase": "Dia duit",
     "meaning": "Hello (singular)",
-    "speakers": "~1.9 M (Republic of Ireland, reported ability, 2022)"
+    "speakers": "~1.9 M"
   },
   {
     "name": "Basque",
@@ -933,13 +1000,15 @@ export const additionalLanguages: LanguageAddition[] = [
     "group": "International",
     "phrase": "Kaixo",
     "meaning": "Hello",
-    "speakers": "~751,500 (2016 reference estimate)"
+    "speakers": "~751,500"
   },
   {
     "name": "Ainu",
+    "speakers": "~15",
     "region": "Hokkaidō, Japan",
     "family": "Language isolate",
     "sources": [
+      "https://www.endangeredlanguages.com/elp-context/context-1203-ainu-japan-source-atlas-worlds-languages-danger",
       "https://www.omniglot.com/writing/ainu.htm",
       "https://omniglot.com/language/phrases/hello.htm",
       "https://en.wal.unesco.org/countries/japan/languages/hokkaido-ainu",
