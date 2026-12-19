@@ -1,11 +1,13 @@
 import { motion } from "framer-motion";
-import { Loader2, Pause, Play, Volume2, Waves } from "lucide-react";
+import { Loader2, Pause, Volume2, Waves } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { synthesizePhrase } from "@/lib/tts.functions";
 
+import { toast } from "sonner";
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { FILTERS, LANGUAGE_COUNT, filterLanguages, type Filter, type Lang } from "@/lib/kitab-languages";
+import { FILTERS, LANGUAGE_COUNT, filterLanguages, languageDescription, languageAudio, type Filter, type Lang } from "@/lib/kitab-languages";
 
 const statusClass = {
   Endangered: "bg-destructive/15 text-destructive ring-destructive/30",
@@ -17,16 +19,21 @@ function useVoice() {
   const [playing, setPlaying] = useState<string | null>(null);
   const [loading, setLoading] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const requestRef = useRef(0);
   const cacheRef = useRef<Map<string, string>>(new Map());
   const synth = useServerFn(synthesizePhrase);
 
   useEffect(() => () => {
+    requestRef.current += 1;
     audioRef.current?.pause();
     audioRef.current = null;
   }, []);
 
   const speak = async (lang: Lang) => {
-    if (typeof window === "undefined" || !lang.phrase) return;
+    if (typeof window === "undefined") return;
+    const request = ++requestRef.current;
+    const clip = languageAudio(lang);
+    setLoading(null);
     const id = lang.name;
     if (audioRef.current && playing === id) {
       audioRef.current.pause();
@@ -39,41 +46,51 @@ function useVoice() {
       audioRef.current.currentTime = 0;
     }
 
+    setPlaying(null);
     try {
       let src = cacheRef.current.get(id);
       if (!src) {
         setLoading(id);
         const res = await synth({
           data: {
-            text: lang.phrase,
+            text: clip.text,
             voiceId: lang.voiceId,
-            instructions: `Speak the phrase "${lang.phrase}" - a greeting in ${lang.name}, spoken in ${lang.region}. Pronounce it slowly, warmly and reverently, as an elder keeper of the language would. Say only the phrase itself, no translation, no English.`,
+            instructions: clip.instructions,
           },
         });
         src = res.audio;
         cacheRef.current.set(id, src);
-        setLoading(null);
       }
+      if (request !== requestRef.current) return;
+      setLoading(null);
       const audio = new Audio(src);
       audio.volume = 1;
-      // WebAudio gain lets us push past 1.0 for a louder, fuller voice.
+      // Preserve the existing keeper voice volume boost.
       try {
-        const AC = (window.AudioContext || (window as any).webkitAudioContext) as typeof AudioContext;
-        const ctx = new AC();
-        const source = ctx.createMediaElementSource(audio);
-        const gain = ctx.createGain();
-        gain.gain.value = 1.8;
-        source.connect(gain).connect(ctx.destination);
+        const AC = window.AudioContext || (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+        if (AC) {
+          const ctx = new AC();
+          const source = ctx.createMediaElementSource(audio);
+          const gain = ctx.createGain();
+          gain.gain.value = 1.8;
+          source.connect(gain).connect(ctx.destination);
+        }
       } catch {
-        // If WebAudio isn't available, fall back to the default element output.
+        // Use the audio element's normal output if WebAudio is unavailable.
       }
       audio.onended = () => setPlaying((p) => (p === id ? null : p));
-      audio.onerror = () => setPlaying(null);
+      audio.onerror = () => {
+        if (request !== requestRef.current) return;
+        setPlaying(null);
+        toast.error("Audio could not play. Please try again.");
+      };
       audioRef.current = audio;
       setPlaying(id);
-      void audio.play().catch(() => setPlaying(null));
+      await audio.play();
     } catch (e) {
+      if (request !== requestRef.current) return;
       console.error(e);
+      toast.error("Audio is unavailable right now. Please try again.");
       setLoading(null);
       setPlaying(null);
     }
@@ -86,6 +103,34 @@ export function Shruti() {
   const { playing, loading, speak } = useVoice();
   const [filter, setFilter] = useState<Filter>("All");
   const shown = filterLanguages(filter);
+  const [selected, setSelected] = useState<Lang | null>(null);
+
+  const audioControl = (lang: Lang) => {
+    const isPlaying = playing === lang.name;
+    const isLoading = loading === lang.name;
+    const clip = languageAudio(lang);
+    return (
+      <div className="mt-6 flex items-center gap-3 rounded-2xl bg-background/40 p-3 ring-1 ring-white/5">
+        <Button
+          type="button"
+          onClick={() => void speak(lang)}
+          aria-label={isPlaying ? `Pause ${lang.name}` : `Play ${lang.name}`}
+          aria-pressed={isPlaying}
+          disabled={isLoading}
+          size="icon"
+          className="btn-glossy relative grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full gradient-ember text-primary-foreground shadow-[0_8px_22px_-8px_oklch(0.74_0.13_75/0.7)] disabled:opacity-70"
+        >
+          {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : isPlaying ? <Pause className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+        </Button>
+        <div className="min-w-0 flex-1">
+          <div className="text-xs text-muted-foreground">{clip.label}</div>
+          {lang.phrase && <div className="font-display text-lg italic leading-tight" data-i18n-skip>"{lang.phrase}"</div>}
+          <div className="mt-0.5 text-xs text-muted-foreground">{lang.phrase ? lang.meaning : "Listen to an introduction in English."}</div>
+        </div>
+        {isPlaying && <Waves className="h-4 w-4 shrink-0 text-primary animate-pulse" />}
+      </div>
+    );
+  };
 
   return (
     <section id="shruti" className="relative py-24 sm:py-32">
@@ -100,7 +145,7 @@ export function Shruti() {
               India speaks in over a thousand tongues. Many will be silent within
             a generation. <span className="italic inline-block ml-[0.28em] mr-[0.18em] pb-[0.14em] leading-[1.15]">Kitab</span> records them -
               pronunciation, proverb, song and script - for the centuries to come.
-              Tap any phrase to hear the keeper's voice.
+              Tap the speaker on any language to hear a phrase or a labelled English introduction.
             </p>
           </div>
           <div className="inline-flex items-center gap-2 rounded-full glass px-4 py-2 text-sm">
@@ -124,9 +169,6 @@ export function Shruti() {
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {shown.map((l, i) => {
-            const id = l.name;
-            const isPlaying = playing === id;
-            const isLoading = loading === id;
             return (
               <motion.div
                 key={l.name}
@@ -134,7 +176,7 @@ export function Shruti() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: "-60px" }}
                 transition={{ duration: 0.55, delay: (i % 6) * 0.05 }}
-                className="group relative overflow-hidden rounded-3xl glass p-6"
+                className="group relative flex flex-col overflow-hidden rounded-3xl glass p-6"
               >
                 <div className="flex items-start justify-between">
                   <div className="min-w-0 flex-1">
@@ -149,41 +191,35 @@ export function Shruti() {
                   </span>}
                 </div>
 
-                {l.intro && <p className="mt-4 text-sm text-muted-foreground">{l.intro}</p>}
+                <p className="mt-4 text-sm text-muted-foreground">{languageDescription(l)}</p>
                 {(l.family || l.script) && <div className="mt-3 text-xs text-muted-foreground">{[l.family, l.script && `${l.script} script`].filter(Boolean).join(" · ")}</div>}
 
-                {l.phrase && <div className="mt-6 flex items-center gap-3 rounded-2xl bg-background/40 p-3 ring-1 ring-white/5">
-                  <Button
-                    onClick={() => speak(l)}
-                    aria-label={isPlaying ? `Pause ${l.name}` : `Play ${l.name}`}
-                    disabled={isLoading}
-                    size="icon" className="btn-glossy relative grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full gradient-ember text-primary-foreground shadow-[0_8px_22px_-8px_oklch(0.74_0.13_75/0.7)] disabled:opacity-70"
-                  >
-                    {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4 ml-0.5" />}
-                    {isPlaying && (
-                      <span className="absolute inset-0 rounded-full ring-2 ring-primary/40 animate-pulse-pin" />
-                    )}
-                  </Button>
-                  <div className="min-w-0 flex-1">
-                    <div className="font-display text-lg italic leading-tight" data-i18n-skip>"{l.phrase}"</div>
-                    <div className="mt-0.5 text-xs text-muted-foreground">{l.meaning}</div>
-                  </div>
-                  {isPlaying && (
-                    <Waves className="h-4 w-4 shrink-0 text-primary animate-pulse" />
-                  )}
-                </div>}
+                <div className="mt-auto">{audioControl(l)}</div>
 
                 <div className="mt-5 flex flex-wrap gap-2 items-center justify-between text-xs text-muted-foreground">
                   {l.speakers && <span>{l.speakers} speakers</span>}
-                  <span className="inline-flex items-center gap-1 transition group-hover:text-foreground">
+                  <button type="button" onClick={() => setSelected(l)} aria-label={`View ${l.name} details`} className="inline-flex items-center gap-1 transition hover:text-foreground">
                     <Volume2 className="h-3 w-3" /> Voices That Refuse to Fade →
-                  </span>
+                  </button>
                 </div>
               </motion.div>
             );
           })}
         </div>
       </div>
+      <Dialog open={selected !== null} onOpenChange={(open) => { if (!open) setSelected(null); }}>
+        <DialogContent className="max-h-[85vh] overflow-y-auto rounded-3xl">
+          {selected && <>
+            <DialogTitle className="pr-6 font-display text-3xl">{selected.name}</DialogTitle>
+            <DialogDescription>{languageDescription(selected)}</DialogDescription>
+            {selected.nativeName && <p data-i18n-skip dir="auto">{selected.nativeName}</p>}
+            <p className="text-sm text-muted-foreground">{selected.region}</p>
+            {(selected.family || selected.script) && <p className="text-sm text-muted-foreground">{[selected.family, selected.script && `${selected.script} script`].filter(Boolean).join(" · ")}</p>}
+            {selected.speakers && <p className="text-sm text-muted-foreground">{selected.speakers} speakers</p>}
+            {audioControl(selected)}
+          </>}
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }

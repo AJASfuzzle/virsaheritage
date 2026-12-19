@@ -98,6 +98,21 @@ export const FILTERS: Filter[] = ["All", "Indian", "Endangered", "International"
 
 export const LANGUAGE_COUNT = languages.length;
 
+export function languageDescription(lang: Lang): string {
+  return lang.intro?.trim() || `${lang.name} is spoken in ${lang.region}.${lang.family ? ` It belongs to the ${lang.family} language family.` : ""}${lang.script ? ` Its recorded script is ${lang.script}.` : ""}`;
+}
+
+export function languageAudio(lang: Lang) {
+  const phrase = lang.phrase?.trim();
+  return {
+    text: phrase || languageDescription(lang),
+    label: phrase ? "Language phrase" : "English introduction",
+    instructions: phrase
+      ? `Speak only this phrase in ${lang.name}: ${phrase}.`
+      : "Read this language introduction clearly in English. Do not translate it or invent a native-language phrase.",
+  };
+}
+
 export function filterLanguages(filter: Filter) {
   return languages.filter((l) => filter === "All" || (filter === "Endangered" ? l.status === "Endangered" : l.group === filter));
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { additionalLanguages } from "./kitab-additions";
-import { filterLanguages, LANGUAGE_COUNT, languages } from "./kitab-languages";
+import { filterLanguages, LANGUAGE_COUNT, languages, languageDescription, languageAudio } from "./kitab-languages";
 
 const requested = [
   "Hindi", "Bengali", "Marathi", "Telugu", "Tamil", "Gujarati", "Urdu", "Kannada", "Malayalam", "Punjabi",
@@ -9,6 +9,19 @@ const requested = [
 ];
 
 describe("Kitab expansion", () => {
+  it("provides a description and playable speech text for every language", () => {
+    for (const lang of languages) {
+      expect(languageDescription(lang).trim().length).toBeGreaterThan(0);
+      expect(languageAudio(lang).text.trim().length).toBeGreaterThan(0);
+    }
+  });
+  it("uses labelled English introductions for missing phrases, without inventing one", () => {
+    const haryanvi = languages.find((l) => l.name === "Haryanvi")!;
+    expect(haryanvi.phrase).toBeUndefined();
+    expect(languageAudio(haryanvi)).toMatchObject({ text: haryanvi.intro, label: "English introduction" });
+    const hmar = languages.find((l) => l.name === "Hmar")!;
+    expect(languageAudio(hmar)).toMatchObject({ text: "Chibai", label: "Language phrase" });
+  });
   it("contains each of the 67 requested languages exactly once", () => {
     for (const name of requested) expect(languages.filter((l) => l.name === name)).toHaveLength(1);
     expect(new Set(languages.map((l) => l.name.toLowerCase())).size).toBe(languages.length);
