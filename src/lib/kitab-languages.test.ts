@@ -9,6 +9,21 @@ const requested = [
 ];
 
 describe("Kitab expansion", () => {
+  it("sends the ten sourced north India and Odisha phrases to speech unchanged", () => {
+    const phrases = {
+      Kumaoni: "कस छा?", "Rajasthani (Marwari)": "खम्मा घणी",
+      Chhattisgarhi: "जय जोहार! का हाल चाल हे?", Magahi: "कैसन हखिन?",
+      Awadhi: "Tu kaise aha?", Bundeli: "राम-राम", Haryanvi: "राम राम भाई, के हाल सै?",
+      "Sora (Saora)": "le:m-t-am uci!", Kui: "johari!", Kuvi: "zoraba",
+    };
+    for (const [name, phrase] of Object.entries(phrases)) {
+      const lang = languages.find((entry) => entry.name === name);
+      expect(lang, name).toBeDefined();
+      if (!lang) throw new Error(`Missing ${name}`);
+      expect(languageAudio(lang).text, name).toBe(phrase);
+      expect(lang.sources?.length, name).toBeGreaterThan(1);
+    }
+  });
   it("plays a real phrase in the language for every entry, never an English introduction", () => {
     for (const lang of languages) {
       expect(lang.phrase?.trim(), lang.name).toBeTruthy();

@@ -185,84 +185,105 @@ export const additionalLanguages: LanguageAddition[] = [
     "region": "Kumaon, Uttarakhand",
     "family": "Indo-European · Indo-Aryan",
     "sources": [
+      "https://www.reddit.com/r/LearnKumauni/comments/1pxexh5/%E0%A4%95%E0%A4%B8_%E0%A4%9B_kas_chaa/",
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://www.omniglot.com/writing/kumaoni.htm"
     ],
     "speakers": "~2.08 M (India, 2011 mother tongue)",
     "nativeName": "कुमाऊँनी",
-    "script": "Devanagari"
+    "script": "Devanagari",
+    "phrase": "कस छा?",
+    "meaning": "How are you? (respectful)"
   },
   {
     "name": "Rajasthani (Marwari)",
     "region": "Western Rajasthan",
     "family": "Indo-European · Indo-Aryan",
     "sources": [
+      "https://avtans.com/2026/03/17/khamma-ghani-origins-and-significance-explored/",
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://www.omniglot.com/writing/marwari.htm"
     ],
     "speakers": "~7.83 M (India, 2011 mother tongue)",
     "nativeName": "मारवाड़ी / مارواڑى",
-    "script": "Devanagari · Perso-Arabic"
+    "script": "Devanagari · Perso-Arabic",
+    "phrase": "खम्मा घणी",
+    "meaning": "Respectful greeting"
   },
   {
     "name": "Chhattisgarhi",
     "region": "Chhattisgarh",
     "family": "Indo-European · Indo-Aryan",
     "sources": [
+      "https://cgwebs.com/blogs/cg-special/cg-boli?lang=en",
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://www.omniglot.com/writing/chhattisgarhi.htm"
     ],
     "speakers": "~16.2 M (India, 2011 mother tongue)",
     "nativeName": "छत्तीसगढ़ी",
-    "script": "Devanagari"
+    "script": "Devanagari",
+    "phrase": "जय जोहार! का हाल चाल हे?",
+    "meaning": "Greetings! How are you?"
   },
   {
     "name": "Magahi",
     "region": "Bihar",
     "family": "Indo-European · Indo-Aryan",
     "sources": [
+      "https://www.omniglot.com/language/phrases/magahi.htm",
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://www.omniglot.com/writing/magahi.htm"
     ],
     "speakers": "~12.7 M (India, 2011 mother tongue)",
     "nativeName": "मगही",
-    "script": "Devanagari"
+    "script": "Devanagari",
+    "phrase": "कैसन हखिन?",
+    "meaning": "How are you?"
   },
   {
     "name": "Awadhi",
     "region": "Awadh, Uttar Pradesh",
     "family": "Indo-European · Indo-Aryan",
     "sources": [
+      "http://users.elite.net/runner/jennifers/Greetings%20A.htm",
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://www.omniglot.com/writing/awadhi.htm"
     ],
     "speakers": "~3.85 M (India, 2011 mother tongue)",
     "nativeName": "अवधी",
-    "script": "Devanagari · Kaithi"
+    "script": "Devanagari · Kaithi",
+    "phrase": "Tu kaise aha?",
+    "meaning": "How are you?"
   },
   {
     "name": "Bundeli",
     "region": "Bundelkhand, Madhya Pradesh · Uttar Pradesh",
     "family": "Indo-European · Indo-Aryan",
     "sources": [
+      "https://bundeliijhalak.com/vibhinna-kshetron-men-bundeli/",
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://en.wikipedia.org/wiki/Bundeli_language"
     ],
     "speakers": "~5.63 M (India, 2011 mother tongue)",
     "nativeName": "बुन्देली",
-    "script": "Devanagari"
+    "script": "Devanagari",
+    "phrase": "राम-राम",
+    "meaning": "A traditional greeting"
   },
   {
     "name": "Haryanvi",
     "region": "Haryana",
     "family": "Indo-European · Indo-Aryan",
     "sources": [
+      "https://www.haryana.com/haryanvi-dictionary/phrases",
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://www.omniglot.com/writing/haryanvi.htm"
     ],
     "speakers": "~9.81 M (India, 2011 mother tongue)",
     "nativeName": "हरयाणवी",
-    "script": "Devanagari"
+    "script": "Devanagari",
+    "phrase": "राम राम भाई, के हाल सै?",
+    "meaning": "Hello brother, how are you?"
   },
   {
     "name": "Kinnauri",
@@ -279,34 +300,43 @@ export const additionalLanguages: LanguageAddition[] = [
     "region": "Odisha · Andhra Pradesh",
     "family": "Austroasiatic · Munda",
     "sources": [
+      "https://archive.org/stream/in.ernet.dli.2015.98075/2015.98075.Sora--English-Dictionary_djvu.txt",
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://www.omniglot.com/writing/sora.htm"
     ],
     "nativeName": "𑃐𑃚𑃝 / ସଉରା",
-    "script": "Sorang Sompeng · Odia · Telugu · Latin"
+    "script": "Sorang Sompeng · Odia · Telugu · Latin",
+    "phrase": "le:m-t-am uci!",
+    "meaning": "I bow to you, father!"
   },
   {
     "name": "Kui",
     "region": "Odisha",
     "family": "Dravidian",
     "sources": [
+      "https://archive.org/stream/in.gov.ignca.37202/37202_djvu.txt",
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://www.endangeredalphabets.net/kui/"
     ],
     "speakers": "~941,000 (India, 2011 mother tongue)",
     "nativeName": "କୁଈ",
-    "script": "Odia"
+    "script": "Odia",
+    "phrase": "johari!",
+    "meaning": "Greetings!"
   },
   {
     "name": "Kuvi",
     "region": "Odisha · Andhra Pradesh",
     "family": "Dravidian",
     "sources": [
+      "https://pure.mpg.de/rest/items/item_407129_4/component/file_407128/content",
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://en.wikipedia.org/wiki/Kuvi_language"
     ],
     "nativeName": "କୁଭି / କୁୱି",
-    "script": "Odia"
+    "script": "Odia",
+    "phrase": "zoraba",
+    "meaning": "Greetings, sir"
   },
   {
     "name": "Juang",

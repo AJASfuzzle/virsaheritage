@@ -5,7 +5,8 @@
 - [x] Verify switching, navigation, persistence, and Kitab duplication across major sections (Hindi and Gujarati section sweep; Kannada live switching and navigation; all 38 translation-language samples).
 
 # Kitab expansion
-- [x] Consistent speech controls and descriptions on all 129 cards and language details; tested Haryanvi/Hindi playback and mobile layout. Missing phrases use labelled English introductions pending the owner's audio choice.
+- [x] Use consistent simple cards and details, without descriptions or extra metadata.
+- [ ] Finish connecting sourced phrases for missing languages; ten north India/Odisha phrases connected. Kinnauri and Juang need stronger evidence; other research batches remain outstanding. Never substitute English introductions.
 - [x] Add requested missing languages with source-backed facts and no duplicate entries.
 - [x] Connect archive and homepage totals to the catalogue; preserve filters and leave the existing heritage-only Atlas pins unchanged (no language pins currently exist).
 - [x] Test catalogue rules and verify Kitab filters and homepage count in the preview.
