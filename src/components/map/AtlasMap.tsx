@@ -330,7 +330,7 @@ export function AtlasMap({ initialSiteId }: { initialSiteId?: string }) {
 
       </div>
 
-      <p className="mt-3 text-[10px] text-muted-foreground">State outlines: <a href="https://github.com/RajShukla1/india-geojson" target="_blank" rel="noreferrer" className="underline">India GeoJSON</a> · CC BY 4.0 · simplified for display.</p>
+      <p className="mt-3 text-[10px] text-muted-foreground">State outlines: <a href="https://github.com/RajShukla1/india-geojson" target="_blank" rel="noreferrer" className="underline">India GeoJSON</a> · CC BY 4.0 · simplified for display. Terrain: <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noreferrer" className="underline">Terrain Tiles</a> (SRTM, GMTED2010, ETOPO1). Imagery: NASA Blue Marble.</p>
       <AnimatePresence>{heritageSelected && <HeritageSitePanel site={heritageSelected} onClose={() => setHeritageSelected(null)} />}</AnimatePresence>
       {/* Site detail dialog */}
       <AnimatePresence>
