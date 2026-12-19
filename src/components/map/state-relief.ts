@@ -1,5 +1,6 @@
 /// <reference types="google.maps" />
 import states from "@/lib/atlas-states.json";
+import { flightFrame, stateCamera } from "./state-flight";
 
 // Boundary source: https://github.com/RajShukla1/india-geojson (CC BY 4.0).
 // Simplified display outlines; not certified survey boundaries.
@@ -7,6 +8,9 @@ export function installStateRelief(map: google.maps.Map, onSelect: (name: string
   const g = google.maps;
   const ns = "http://www.w3.org/2000/svg";
   let selected: string | null = null;
+  let frame = 0;
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const overview = { center: map.getCenter()?.toJSON() ?? { lat: 22.6, lng: 80.3 }, zoom: map.getZoom() ?? 5 };
   const data = new g.Data({ map });
   data.addGeoJson({ type: "FeatureCollection", features: states.map((state) => ({
     type: "Feature", properties: { name: state.name },
@@ -27,18 +31,17 @@ export function installStateRelief(map: google.maps.Map, onSelect: (name: string
     face.setAttribute("stroke", "var(--primary)");
     face.setAttribute("stroke-width", "0.8");
     face.setAttribute("fill-rule", "evenodd");
-    face.style.transition = "transform 200ms ease, fill-opacity 200ms ease";
     group.append(side, face); svg.append(group);
-    return { state, group, side, face };
+    return { state, group, side, face, elevation: 0 };
   });
   const paintSelection = () => {
-    for (const { state, group, face, side } of groups) {
+    for (const { state, group, face, side, elevation } of groups) {
       const active = state.name === selected;
-      face.setAttribute("fill-opacity", active ? "0.72" : "0.12");
-      face.style.transform = `translateY(${active ? -7 : -2}px)`;
+      face.setAttribute("fill-opacity", String(0.12 + 0.6 * elevation));
+      face.style.transform = `translateY(${-2 - 10 * elevation}px)`;
       side.setAttribute("stroke", "var(--primary)");
-      side.setAttribute("stroke-width", active ? "3" : "1");
-      group.style.filter = active ? "drop-shadow(0 5px 3px rgba(0,0,0,0.3))" : "none";
+      side.setAttribute("stroke-width", String(1 + 2 * elevation));
+      group.style.filter = elevation > 0 ? `drop-shadow(0 ${2 + 5 * elevation}px ${2 + elevation}px rgba(0,0,0,${0.3 * elevation}))` : "none";
       group.dataset['raised'] = String(active);
       if (active) svg.append(group);
     }
@@ -59,10 +62,50 @@ export function installStateRelief(map: google.maps.Map, onSelect: (name: string
   };
   overlay.onRemove = () => svg.remove();
   overlay.setMap(map);
+  const stopFlight = () => {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    // User gestures take control of the camera without leaving a half-raised state.
+    for (const item of groups) item.elevation = item.state.name === selected ? 1 : 0;
+    paintSelection();
+  };
+  const flyToSelection = () => {
+    cancelAnimationFrame(frame);
+    const from = { center: map.getCenter()?.toJSON() ?? overview.center, zoom: map.getZoom() ?? overview.zoom };
+    const state = states.find((item) => item.name === selected);
+    const host = map.getDiv();
+    const to = state ? stateCamera(state.rings, host.clientWidth, host.clientHeight) : overview;
+    const elevations = groups.map((item) => item.elevation);
+    const start = performance.now();
+    const tick = (now: number) => {
+      const progress = reducedMotion.matches ? 1 : Math.min(1, (now - start) / 1200);
+      const { camera, eased } = flightFrame(from, to, progress);
+      map.moveCamera(camera);
+      groups.forEach((item, index) => {
+        const initial = elevations[index] ?? 0;
+        item.elevation = initial + ((item.state.name === selected ? 1 : 0) - initial) * eased;
+      });
+      paintSelection();
+      if (progress < 1) frame = requestAnimationFrame(tick);
+      else frame = 0;
+    };
+    frame = requestAnimationFrame(tick);
+  };
   const click = data.addListener("click", (event: google.maps.Data.MouseEvent) => {
     const name = String(event.feature.getProperty("name"));
     selected = selected === name ? null : name;
-    paintSelection(); onSelect(selected);
+    paintSelection(); onSelect(selected); flyToSelection();
   });
-  return () => { click.remove(); data.setMap(null); overlay.setMap(null); };
+  const drag = map.addListener("dragstart", stopFlight);
+  const host = map.getDiv();
+  host.addEventListener("wheel", stopFlight, { passive: true });
+  host.addEventListener("pointerdown", stopFlight);
+  host.addEventListener("keydown", stopFlight);
+  return () => {
+    cancelAnimationFrame(frame); click.remove(); drag.remove();
+    host.removeEventListener("wheel", stopFlight);
+    host.removeEventListener("pointerdown", stopFlight);
+    host.removeEventListener("keydown", stopFlight);
+    data.setMap(null); overlay.setMap(null);
+  };
 }

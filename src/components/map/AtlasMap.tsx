@@ -190,6 +190,7 @@ export function AtlasMap({ initialSiteId }: { initialSiteId?: string }) {
           zoom: INDIA_ZOOM,
           minZoom: 4,
           maxZoom: 16,
+          isFractionalZoomEnabled: true,
           clickableIcons: false,
           disableDefaultUI: true,
           zoomControl: true,
@@ -423,7 +424,7 @@ export function AtlasMap({ initialSiteId }: { initialSiteId?: string }) {
         <button onClick={() => setActiveCategory(null)} aria-pressed={!activeCategory} className={`rounded-full px-3.5 py-1.5 text-xs border border-border ${!activeCategory ? "bg-foreground text-background" : "bg-card text-foreground"}`}>All sites</button>
         {heritageCategories.map((category) => <button key={category} onClick={() => setActiveCategory(activeCategory === category ? null : category)} aria-pressed={activeCategory === category} className={`rounded-full px-3.5 py-1.5 text-xs border border-border ${activeCategory === category ? "bg-foreground text-background" : "bg-card text-foreground"}`}>{category}</button>)}
       </div>
-      <p className="mb-3 text-xs text-muted-foreground" role="status">{visiblePins.length} sites{selectedState ? ` · ${selectedState} raised` : " · Tap a state to lift it"}</p>
+      <p className="mb-3 text-xs text-muted-foreground" role="status">{visiblePins.length} sites{selectedState ? ` · ${selectedState} raised` : " · Tap a state to zoom in and lift it"}</p>
       {/* Map host */}
       <div className="relative w-full overflow-hidden rounded-3xl ring-1 ring-[var(--glass-border)] bg-card shadow-[var(--shadow-soft)]">
         <div
