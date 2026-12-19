@@ -5,6 +5,9 @@
 - [x] Verify switching, navigation, persistence, and Kitab duplication across major sections (Hindi and Gujarati section sweep; Kannada live switching and navigation; all 38 translation-language samples).
 
 # Kitab expansion
+- [x] Remove “(India, 2011 mother tongue)” from speaker labels; verified cards and details.
+- [x] Add sourced speaker counts for twelve named entries, including Paniya; retain estimate/combined-count labels where necessary.
+- [ ] Kurumba combined speaker total remains unverified: the label covers several varieties, and the available community population must not be substituted for speakers.
 - [x] Use consistent simple cards and details, without descriptions or extra metadata.
 - [ ] Finish connecting sourced phrases for missing languages; ten north India/Odisha phrases connected. Kinnauri and Juang need stronger evidence; other research batches remain outstanding. Never substitute English introductions.
 - [x] Add requested missing languages with source-backed facts and no duplicate entries.

@@ -26,7 +26,7 @@ export const additionalLanguages: LanguageAddition[] = [
     ],
     "nativeName": "हिन्दी",
     "script": "Devanagari",
-    "speakers": "~322 M (India, 2011 mother tongue)",
+    "speakers": "~322 M",
     "phrase": "नमस्ते",
     "meaning": "Hello"
   },
@@ -41,7 +41,7 @@ export const additionalLanguages: LanguageAddition[] = [
     ],
     "nativeName": "বাংলা",
     "script": "Bengali",
-    "speakers": "~96.2 M (India, 2011 mother tongue)",
+    "speakers": "~96.2 M",
     "phrase": "নমস্কার",
     "meaning": "Hello"
   },
@@ -56,7 +56,7 @@ export const additionalLanguages: LanguageAddition[] = [
     ],
     "nativeName": "मराठी",
     "script": "Devanagari",
-    "speakers": "~82.8 M (India, 2011 mother tongue)",
+    "speakers": "~82.8 M",
     "phrase": "नमस्कार",
     "meaning": "Hello"
   },
@@ -71,7 +71,7 @@ export const additionalLanguages: LanguageAddition[] = [
     ],
     "nativeName": "తెలుగు",
     "script": "Telugu",
-    "speakers": "~80.9 M (India, 2011 mother tongue)",
+    "speakers": "~80.9 M",
     "phrase": "నమస్కారం",
     "meaning": "Hello"
   },
@@ -86,7 +86,7 @@ export const additionalLanguages: LanguageAddition[] = [
     ],
     "nativeName": "தமிழ்",
     "script": "Tamil",
-    "speakers": "~68.9 M (India, 2011 mother tongue)",
+    "speakers": "~68.9 M",
     "phrase": "வணக்கம்",
     "meaning": "Hello"
   },
@@ -101,7 +101,7 @@ export const additionalLanguages: LanguageAddition[] = [
     ],
     "nativeName": "ગુજરાતી",
     "script": "Gujarati",
-    "speakers": "~55 M (India, 2011 mother tongue)",
+    "speakers": "~55 M",
     "phrase": "નમસ્તે",
     "meaning": "Hello"
   },
@@ -116,7 +116,7 @@ export const additionalLanguages: LanguageAddition[] = [
     ],
     "nativeName": "اردو",
     "script": "Perso-Arabic",
-    "speakers": "~50.7 M (India, 2011 mother tongue)",
+    "speakers": "~50.7 M",
     "phrase": "السلام علیکم",
     "meaning": "Peace be upon you"
   },
@@ -131,7 +131,7 @@ export const additionalLanguages: LanguageAddition[] = [
     ],
     "nativeName": "ಕನ್ನಡ",
     "script": "Kannada",
-    "speakers": "~43.5 M (India, 2011 mother tongue)",
+    "speakers": "~43.5 M",
     "phrase": "ನಮಸ್ಕಾರ",
     "meaning": "Hello"
   },
@@ -146,7 +146,7 @@ export const additionalLanguages: LanguageAddition[] = [
     ],
     "nativeName": "മലയാളം",
     "script": "Malayalam",
-    "speakers": "~34.8 M (India, 2011 mother tongue)",
+    "speakers": "~34.8 M",
     "phrase": "നമസ്കാരം",
     "meaning": "Hello"
   },
@@ -161,7 +161,7 @@ export const additionalLanguages: LanguageAddition[] = [
     ],
     "nativeName": "ਪੰਜਾਬੀ / پنجابی",
     "script": "Gurmukhi · Shahmukhi",
-    "speakers": "~31.1 M (India, 2011 mother tongue)",
+    "speakers": "~31.1 M",
     "phrase": "ਸਤਿ ਸ੍ਰੀ ਅਕਾਲ",
     "meaning": "A traditional greeting"
   },
@@ -174,7 +174,7 @@ export const additionalLanguages: LanguageAddition[] = [
       "https://www.omniglot.com/writing/garhwali.htm",
       "https://www.omniglot.com/language/phrases/garhwali.htm"
     ],
-    "speakers": "~2.48 M (India, 2011 mother tongue)",
+    "speakers": "~2.48 M",
     "nativeName": "गढ़वळि",
     "script": "Devanagari",
     "phrase": "सेमन्या",
@@ -189,7 +189,7 @@ export const additionalLanguages: LanguageAddition[] = [
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://www.omniglot.com/writing/kumaoni.htm"
     ],
-    "speakers": "~2.08 M (India, 2011 mother tongue)",
+    "speakers": "~2.08 M",
     "nativeName": "कुमाऊँनी",
     "script": "Devanagari",
     "phrase": "कस छा?",
@@ -204,7 +204,7 @@ export const additionalLanguages: LanguageAddition[] = [
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://www.omniglot.com/writing/marwari.htm"
     ],
-    "speakers": "~7.83 M (India, 2011 mother tongue)",
+    "speakers": "~7.83 M",
     "nativeName": "मारवाड़ी / مارواڑى",
     "script": "Devanagari · Perso-Arabic",
     "phrase": "खम्मा घणी",
@@ -219,7 +219,7 @@ export const additionalLanguages: LanguageAddition[] = [
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://www.omniglot.com/writing/chhattisgarhi.htm"
     ],
-    "speakers": "~16.2 M (India, 2011 mother tongue)",
+    "speakers": "~16.2 M",
     "nativeName": "छत्तीसगढ़ी",
     "script": "Devanagari",
     "phrase": "जय जोहार! का हाल चाल हे?",
@@ -234,7 +234,7 @@ export const additionalLanguages: LanguageAddition[] = [
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://www.omniglot.com/writing/magahi.htm"
     ],
-    "speakers": "~12.7 M (India, 2011 mother tongue)",
+    "speakers": "~12.7 M",
     "nativeName": "मगही",
     "script": "Devanagari",
     "phrase": "कैसन हखिन?",
@@ -249,7 +249,7 @@ export const additionalLanguages: LanguageAddition[] = [
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://www.omniglot.com/writing/awadhi.htm"
     ],
-    "speakers": "~3.85 M (India, 2011 mother tongue)",
+    "speakers": "~3.85 M",
     "nativeName": "अवधी",
     "script": "Devanagari · Kaithi",
     "phrase": "Tu kaise aha?",
@@ -264,7 +264,7 @@ export const additionalLanguages: LanguageAddition[] = [
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://en.wikipedia.org/wiki/Bundeli_language"
     ],
-    "speakers": "~5.63 M (India, 2011 mother tongue)",
+    "speakers": "~5.63 M",
     "nativeName": "बुन्देली",
     "script": "Devanagari",
     "phrase": "राम-राम",
@@ -279,7 +279,7 @@ export const additionalLanguages: LanguageAddition[] = [
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://www.omniglot.com/writing/haryanvi.htm"
     ],
-    "speakers": "~9.81 M (India, 2011 mother tongue)",
+    "speakers": "~9.81 M",
     "nativeName": "हरयाणवी",
     "script": "Devanagari",
     "phrase": "राम राम भाई, के हाल सै?",
@@ -293,13 +293,16 @@ export const additionalLanguages: LanguageAddition[] = [
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://www.endangeredlanguages.com/elp-language/4373"
     ],
-    "speakers": "~83,400 (India, 2011 mother tongue)"
+    "speakers": "~83,400"
   },
   {
     "name": "Sora (Saora)",
+    // 2011 Savara mother-tongue row: 409,481, not the broader language aggregate.
+    "speakers": "~409,500",
     "region": "Odisha · Andhra Pradesh",
     "family": "Austroasiatic · Munda",
     "sources": [
+      "https://public-pages-files-2025.frontiersin.org/articles/1538482/file/data_sheet_1.pdf/1538482_data-sheet_1/1",
       "https://archive.org/stream/in.ernet.dli.2015.98075/2015.98075.Sora--English-Dictionary_djvu.txt",
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://www.omniglot.com/writing/sora.htm"
@@ -318,7 +321,7 @@ export const additionalLanguages: LanguageAddition[] = [
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://www.endangeredalphabets.net/kui/"
     ],
-    "speakers": "~941,000 (India, 2011 mother tongue)",
+    "speakers": "~941,000",
     "nativeName": "କୁଈ",
     "script": "Odia",
     "phrase": "johari!",
@@ -326,9 +329,12 @@ export const additionalLanguages: LanguageAddition[] = [
   },
   {
     "name": "Kuvi",
+    // 2011 Kuvi row: 43,855, not the broader Khond/Kondh category.
+    "speakers": "~43,900",
     "region": "Odisha · Andhra Pradesh",
     "family": "Dravidian",
     "sources": [
+      "https://public-pages-files-2025.frontiersin.org/articles/1538482/file/data_sheet_1.pdf/1538482_data-sheet_1/1",
       "https://pure.mpg.de/rest/items/item_407129_4/component/file_407128/content",
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://en.wikipedia.org/wiki/Kuvi_language"
@@ -346,15 +352,18 @@ export const additionalLanguages: LanguageAddition[] = [
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://www.omniglot.com/writing/juang.htm"
     ],
-    "speakers": "~30,400 (India, 2011 mother tongue)",
+    "speakers": "~30,400",
     "nativeName": "ଜୁଆଙ୍",
     "script": "Odia"
   },
   {
     "name": "Birhor",
+    // 2007 language-speaker estimate, not ethnic population.
+    "speakers": "~2,000 (estimate)",
     "region": "Jharkhand and adjoining states",
     "family": "Austroasiatic · Munda",
     "sources": [
+      "https://www.hindustantimes.com/ht-school/of-native-tongues-vanished-in-peril/story-gl8BxEWZ2FnTX1irYEWQCK.html",
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2025/dec/doc2025125718201.pdf",
       "https://wikitongues.org/languages/biy/",
@@ -367,9 +376,12 @@ export const additionalLanguages: LanguageAddition[] = [
   },
   {
     "name": "Asur",
+    // 2007 speaker estimate cited by the 2020 grammatical sketch.
+    "speakers": "~7,000 (estimate)",
     "region": "Jharkhand",
     "family": "Austroasiatic · Munda",
     "sources": [
+      "https://aclanthology.org/2020.icon-main.6.pdf",
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://www.endangeredlanguages.com/elp-language/1579"
     ]
@@ -382,24 +394,30 @@ export const additionalLanguages: LanguageAddition[] = [
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://www.omniglot.com/writing/kharia.htm"
     ],
-    "speakers": "~294,000 (India, 2011 mother tongue)",
+    "speakers": "~294,000",
     "nativeName": "खड़िया / ଖଡ଼ିଯା / খরিযা",
     "script": "Devanagari · Odia · Bengali"
   },
   {
     "name": "Malto",
+    // 2011 MALTO language aggregate: 234,991.
+    "speakers": "~235,000",
     "region": "Rajmahal Hills, Jharkhand",
     "family": "Dravidian",
     "sources": [
+      "https://public-pages-files-2025.frontiersin.org/articles/1538482/file/data_sheet_1.pdf/1538482_data-sheet_1/1",
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://www.omniglot.com/writing/malto.htm"
     ]
   },
   {
     "name": "Sadri (Nagpuri)",
+    // Combined separate 2011 rows: Sadan/Sadri 4,345,677 + Nagpuria 763,014 = 5,108,691.
+    "speakers": "~5.11 M (Sadri + Nagpuria)",
     "region": "Jharkhand and adjoining eastern India",
     "family": "Indo-European · Indo-Aryan",
     "sources": [
+      "https://public-pages-files-2025.frontiersin.org/articles/1538482/file/data_sheet_1.pdf/1538482_data-sheet_1/1",
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://www.omniglot.com/writing/sadri.htm"
     ],
@@ -408,9 +426,12 @@ export const additionalLanguages: LanguageAddition[] = [
   },
   {
     "name": "Lambadi (Banjara)",
+    // 2011 Lamani/Lambadi/Labani row: 3,276,548. Excludes separate Banjari and Sugali rows.
+    "speakers": "~3.28 M",
     "region": "Karnataka · Telangana · Deccan",
     "family": "Indo-European · Indo-Aryan",
     "sources": [
+      "https://public-pages-files-2025.frontiersin.org/articles/1538482/file/data_sheet_1.pdf/1538482_data-sheet_1/1",
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://www.omniglot.com/writing/lambadi.htm"
     ],
@@ -419,9 +440,12 @@ export const additionalLanguages: LanguageAddition[] = [
   },
   {
     "name": "Kota",
+    // 2007 native-speaker estimate, from ELP citing Ethnologue 16.
+    "speakers": "~900 (estimate)",
     "region": "Nilgiris, Tamil Nadu",
     "family": "Dravidian",
     "sources": [
+      "https://endangeredlanguages.com/lang/4369",
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://www.endangeredlanguages.com/elp-language/4369"
     ],
@@ -438,9 +462,12 @@ export const additionalLanguages: LanguageAddition[] = [
   },
   {
     "name": "Paniya",
+    // 2011 Pania mother-tongue row: 22,808, not ethnic population.
+    "speakers": "~22,800",
     "region": "Kerala · Nilgiris",
     "family": "Dravidian",
     "sources": [
+      "https://public-pages-files-2025.frontiersin.org/articles/1538482/file/data_sheet_1.pdf/1538482_data-sheet_1/1",
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://en.wikipedia.org/wiki/Paniya_language"
     ],
@@ -448,9 +475,12 @@ export const additionalLanguages: LanguageAddition[] = [
   },
   {
     "name": "Beary",
+    // 2021 academy estimate of worldwide language speakers; methodology not supplied.
+    "speakers": "2 M+ (estimate)",
     "region": "Coastal Karnataka · Northern Kerala",
     "family": "Dravidian",
     "sources": [
+      "https://www.thehindu.com/news/cities/Mangalore/academy-plans-vishwa-beary-sammelan-in-dubai-in-nov/article34282622.ece",
       "https://www.omniglot.com/writing/beary.htm",
       "https://www.omniglot.com/writing/beary.htm"
     ],
@@ -459,9 +489,12 @@ export const additionalLanguages: LanguageAddition[] = [
   },
   {
     "name": "Adi",
+    // 2011 Adi row: 110,307. Excludes the broader ADI aggregate, which overlaps the separate Galo entry.
+    "speakers": "~110,300",
     "region": "Arunachal Pradesh",
     "family": "Sino-Tibetan · Tani",
     "sources": [
+      "https://public-pages-files-2025.frontiersin.org/articles/1538482/file/data_sheet_1.pdf/1538482_data-sheet_1/1",
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://www.omniglot.com/writing/adi.htm"
     ],
@@ -484,9 +517,12 @@ export const additionalLanguages: LanguageAddition[] = [
   },
   {
     "name": "Monpa",
+    // 2011 Monpa category: 13,703. Not a total for all languages spoken by Monpa communities.
+    "speakers": "~13,700",
     "region": "Western Arunachal Pradesh",
     "family": "Sino-Tibetan",
     "sources": [
+      "https://public-pages-files-2025.frontiersin.org/articles/1538482/file/data_sheet_1.pdf/1538482_data-sheet_1/1",
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf"
     ]
   },
@@ -498,7 +534,7 @@ export const additionalLanguages: LanguageAddition[] = [
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://www.omniglot.com/writing/wancho.htm"
     ],
-    "speakers": "~59,200 (India, 2011 mother tongue)",
+    "speakers": "~59,200",
     "nativeName": "वांचो",
     "script": "Wancho · Devanagari · Latin"
   },
@@ -509,7 +545,7 @@ export const additionalLanguages: LanguageAddition[] = [
     "sources": [
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf"
     ],
-    "speakers": "~29,800 (India, 2011 mother tongue)"
+    "speakers": "~29,800"
   },
   {
     "name": "Tangsa",
@@ -539,7 +575,7 @@ export const additionalLanguages: LanguageAddition[] = [
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://www.omniglot.com/writing/thadou.htm"
     ],
-    "speakers": "~227,000 (India, 2011 mother tongue)",
+    "speakers": "~227,000",
     "nativeName": "Thadou pao",
     "script": "Latin"
   },
@@ -552,7 +588,7 @@ export const additionalLanguages: LanguageAddition[] = [
       "https://www.omniglot.com/writing/hmar.htm",
       "https://www.omniglot.com/language/phrases/hmar.htm"
     ],
-    "speakers": "~99,000 (India, 2011 mother tongue)",
+    "speakers": "~99,000",
     "nativeName": "Hmar Țawng",
     "script": "Latin",
     "phrase": "Chibai",
@@ -576,7 +612,7 @@ export const additionalLanguages: LanguageAddition[] = [
     "sources": [
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf"
     ],
-    "speakers": "~65,300 (India, 2011 mother tongue)"
+    "speakers": "~65,300"
   },
   {
     "name": "Dimasa",
@@ -586,7 +622,7 @@ export const additionalLanguages: LanguageAddition[] = [
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://www.omniglot.com/writing/dimasa.htm"
     ],
-    "speakers": "~133,000 (India, 2011 mother tongue)",
+    "speakers": "~133,000",
     "nativeName": "Grao-Dima",
     "script": "Latin"
   },
@@ -598,7 +634,7 @@ export const additionalLanguages: LanguageAddition[] = [
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://www.omniglot.com/writing/rabha.htm"
     ],
-    "speakers": "~140,000 (India, 2011 mother tongue)",
+    "speakers": "~140,000",
     "nativeName": "ৰাভা",
     "script": "Assamese / Bengali · Latin"
   },
@@ -610,7 +646,7 @@ export const additionalLanguages: LanguageAddition[] = [
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://en.wikipedia.org/wiki/Tiwa_language_(India)"
     ],
-    "speakers": "~33,900 (India, 2011 mother tongue)",
+    "speakers": "~33,900",
     "nativeName": "তিৱা / Tiwa",
     "script": "Latin · Assamese"
   },

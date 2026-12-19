@@ -9,6 +9,27 @@ const requested = [
 ];
 
 describe("Kitab expansion", () => {
+  it.each([
+    ["Sora (Saora)", "~409,500"], ["Kuvi", "~43,900"],
+    ["Birhor", "~2,000 (estimate)"], ["Asur", "~7,000 (estimate)"],
+    ["Malto", "~235,000"], ["Sadri (Nagpuri)", "~5.11 M (Sadri + Nagpuria)"],
+    ["Lambadi (Banjara)", "~3.28 M"], ["Kota", "~900 (estimate)"],
+    ["Paniya", "~22,800"], ["Beary", "2 M+ (estimate)"],
+    ["Adi", "~110,300"], ["Monpa", "~13,700"],
+  ])("shows the sourced speaker count for %s", (name, count) => {
+    const lang = languages.find((entry) => entry.name === name);
+    expect(lang?.speakers).toBe(count);
+    expect(lang?.sources?.length).toBeGreaterThan(0);
+  });
+  it("does not substitute Kurumba community population for a speaker total", () => {
+    expect(languages.find((entry) => entry.name === "Kurumba")?.speakers).toBeUndefined();
+    expect(languages.filter((entry) => entry.name === "Paniya")).toHaveLength(1);
+  });
+  it("keeps speaker counts free of the removed census suffix", () => {
+    for (const lang of languages) {
+      expect(lang.speakers ?? "", lang.name).not.toContain("India, 2011 mother tongue");
+    }
+  });
   it("sends the ten sourced north India and Odisha phrases to speech unchanged", () => {
     const phrases = {
       Kumaoni: "कस छा?", "Rajasthani (Marwari)": "खम्मा घणी",
