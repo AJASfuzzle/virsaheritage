@@ -622,7 +622,7 @@ function LikedLink({ item, type, children }: { item: any; type: "story" | "trail
     return <Link to="/trails/$slug" params={{ slug: item.id }} className="block">{children}</Link>;
   }
   if (type === "site") {
-    return <Link to="/atlas" search={{ site: item.id, view: "curated" } as any} className="block">{children}</Link>;
+    return <Link to="/atlas" search={{ site: item.id }} className="block">{children}</Link>;
   }
   return <Link to="/library" search={{ story: item.id } as any} className="block">{children}</Link>;
 }

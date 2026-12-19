@@ -20,6 +20,10 @@ import { listAllSites } from "@/lib/atlas.functions";
 import { checkInAtSite, getMyState } from "@/lib/virsa.functions";
 import { useAuth } from "@/hooks/use-auth";
 import { trails } from "@/lib/trails-data";
+import { unifiedAtlasPins } from "@/lib/atlas-pins";
+import { categoryStyles, heritageCategories, type HeritageCategory, type HeritageSite } from "@/lib/heritage-sites";
+import { HeritageSitePanel } from "@/components/site/HeritageAtlas";
+import { installStateRelief } from "./state-relief";
 
 type Site = Awaited<ReturnType<typeof listAllSites>>[number];
 
@@ -111,13 +115,16 @@ function writeConsent(value: GeoConsent) {
   }
 }
 
-export function AtlasMap() {
+export function AtlasMap({ initialSiteId }: { initialSiteId?: string }) {
   const mapHostRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<google.maps.Map | null>(null);
   const markersRef = useRef<Map<string, google.maps.Marker>>(new Map());
   const userMarkerRef = useRef<google.maps.Marker | null>(null);
   const watchIdRef = useRef<number | null>(null);
 
+  const [heritageSelected, setHeritageSelected] = useState<HeritageSite | null>(null);
+  const [selectedState, setSelectedState] = useState<string | null>(null);
+  const [activeCategory, setActiveCategory] = useState<HeritageCategory | null>(null);
   const [ready, setReady] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [selected, setSelected] = useState<Site | null>(null);
@@ -148,6 +155,23 @@ export function AtlasMap() {
     [state]
   );
 
+  const pins = useMemo(() => unifiedAtlasPins(sites), [sites]);
+  const visiblePins = useMemo(() => pins.filter((pin) => !activeCategory || pin.heritage?.category === activeCategory), [pins, activeCategory]);
+
+  useEffect(() => {
+    if (!ready || !mapRef.current) return;
+    return installStateRelief(mapRef.current, setSelectedState);
+  }, [ready]);
+
+  useEffect(() => {
+    if (!ready || !initialSiteId) return;
+    const pin = pins.find((pin) => pin.id === initialSiteId || pin.trail?.id === initialSiteId);
+    if (!pin) return;
+    if (pin.trail) { setHeritageSelected(null); setSelected(pin.trail); }
+    else if (pin.heritage) { setSelected(null); setHeritageSelected(pin.heritage); }
+    mapRef.current?.panTo({ lat: pin.lat, lng: pin.lng });
+  }, [ready, initialSiteId, pins]);
+
   const trailLookup = useMemo(() => {
     const m = new Map<string, { title: string; hero: string }>();
     for (const t of trails) m.set(t.slug, { title: t.title, hero: t.hero });
@@ -166,6 +190,7 @@ export function AtlasMap() {
           zoom: INDIA_ZOOM,
           minZoom: 4,
           maxZoom: 16,
+          clickableIcons: false,
           disableDefaultUI: true,
           zoomControl: true,
           gestureHandling: "greedy",
@@ -210,29 +235,29 @@ export function AtlasMap() {
     const existing = markersRef.current;
     const seen = new Set<string>();
 
-    for (const site of sites) {
+    for (const site of visiblePins) {
       seen.add(site.id);
-      const color = PIN_COLOR_BY_TRAIL[site.trail_slug] ?? "#b45309";
-      const visited = visitedIds.has(site.id);
+      const color = site.heritage ? categoryStyles[site.heritage.category].color : PIN_COLOR_BY_TRAIL[site.trail?.trail_slug ?? ""] ?? "#b45309";
+      const visited = visitedIds.has(site.trail?.id ?? site.id);
       const icon: google.maps.Icon = {
         url: pinSvg(visited ? "#338d6b" : color),
         scaledSize: new g.maps.Size(34, 44),
         anchor: new g.maps.Point(17, 42),
       };
       const prev = existing.get(site.id);
-      if (prev) {
-        prev.setIcon(icon);
-        continue;
-      }
-      const marker = new g.maps.Marker({
+      const marker = prev ?? new g.maps.Marker({
         position: { lat: site.lat, lng: site.lng },
         map,
         icon,
         title: site.name,
         optimized: true,
       });
+      // Refresh captured pin data when trail stops arrive after the map loads.
+      marker.setIcon(icon);
+      g.maps.event.clearListeners(marker, "click");
       marker.addListener("click", () => {
-        setSelected(site);
+        if (site.trail) { setHeritageSelected(null); setSelected(site.trail); }
+        else if (site.heritage) { setSelected(null); setHeritageSelected(site.heritage); }
         map.panTo({ lat: site.lat, lng: site.lng });
       });
       existing.set(site.id, marker);
@@ -244,7 +269,7 @@ export function AtlasMap() {
         existing.delete(id);
       }
     }
-  }, [ready, sites, visitedIds]);
+  }, [ready, visiblePins, visitedIds]);
 
   // --- Geolocation watch ---
   useEffect(() => {
@@ -378,12 +403,27 @@ export function AtlasMap() {
     );
   };
 
+  useEffect(() => {
+    if (!selected && !heritageSelected) return;
+    const close = (event: KeyboardEvent) => {
+      if (event.key === "Escape") { setSelected(null); setHeritageSelected(null); }
+    };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [selected, heritageSelected]);
+
+  const selectedHeritage = selected ? pins.find((pin) => pin.trail?.id === selected.id)?.heritage : null;
   const selectedTrail = selected ? trailLookup.get(selected.trail_slug) : null;
   const selectedVisited = selected ? visitedIds.has(selected.id) : false;
   const isPending = selected ? pendingId === selected.id : false;
 
   return (
     <div className="relative w-full">
+      <div className="mb-4 flex flex-wrap gap-2" aria-label="Heritage categories">
+        <button onClick={() => setActiveCategory(null)} aria-pressed={!activeCategory} className={`rounded-full px-3.5 py-1.5 text-xs border border-border ${!activeCategory ? "bg-foreground text-background" : "bg-card text-foreground"}`}>All sites</button>
+        {heritageCategories.map((category) => <button key={category} onClick={() => setActiveCategory(activeCategory === category ? null : category)} aria-pressed={activeCategory === category} className={`rounded-full px-3.5 py-1.5 text-xs border border-border ${activeCategory === category ? "bg-foreground text-background" : "bg-card text-foreground"}`}>{category}</button>)}
+      </div>
+      <p className="mb-3 text-xs text-muted-foreground" role="status">{visiblePins.length} sites{selectedState ? ` · ${selectedState} raised` : " · Tap a state to lift it"}</p>
       {/* Map host */}
       <div className="relative w-full overflow-hidden rounded-3xl ring-1 ring-[var(--glass-border)] bg-card shadow-[var(--shadow-soft)]">
         <div
@@ -409,7 +449,7 @@ export function AtlasMap() {
             <div className="max-w-sm">
               <Compass className="mx-auto h-6 w-6 text-muted-foreground" />
               <p className="mt-3 text-sm text-foreground/85">
-                The live map couldn't load. Try refreshing, or switch to the Curated view.
+                The map couldn't load. Please refresh and try again.
               </p>
               <p className="mt-2 text-xs text-muted-foreground">{loadError}</p>
             </div>
@@ -491,6 +531,8 @@ export function AtlasMap() {
         )}
       </div>
 
+      <p className="mt-3 text-[10px] text-muted-foreground">State outlines: <a href="https://github.com/RajShukla1/india-geojson" target="_blank" rel="noreferrer" className="underline">India GeoJSON</a> · CC BY 4.0 · simplified for display.</p>
+      <AnimatePresence>{heritageSelected && <HeritageSitePanel site={heritageSelected} onClose={() => setHeritageSelected(null)} />}</AnimatePresence>
       {/* Site detail dialog */}
       <AnimatePresence>
         {selected && (
@@ -502,6 +544,7 @@ export function AtlasMap() {
             onClick={() => setSelected(null)}
           >
             <motion.div
+              role="dialog" aria-modal="true" aria-label={selected.name}
               initial={{ opacity: 0, y: 30, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 30, scale: 0.96 }}
@@ -539,6 +582,7 @@ export function AtlasMap() {
                 </div>
 
                 <div className="mt-5 flex flex-wrap gap-2">
+                  {selectedHeritage && <button onClick={() => { setSelected(null); setHeritageSelected(selectedHeritage); }} className="rounded-full bg-foreground/5 px-4 py-2 text-sm hover:bg-foreground/10">Read heritage story</button>}
                   {!selectedVisited && (
                     <button
                       onClick={() => attemptCheckIn(selected)}

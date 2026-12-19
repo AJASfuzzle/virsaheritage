@@ -20,7 +20,7 @@ function TrailsIndex() {
       <RecommendationsRow
         surface="trails"
         title="Sites for you"
-        subtitle="Heritage sites Virsa AI thinks you'll love - tap one to open it on the curated atlas."
+        subtitle="Heritage sites Virsa AI thinks you'll love - tap one to open it on the Heritage Atlas."
         filterType="site"
       />
       <RecommendationsRow

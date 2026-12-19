@@ -195,7 +195,7 @@ function RecCard({
     );
   } else if (item.type === "site") {
     inner = (
-      <Link to="/atlas" search={{ site: item.id, view: "curated" } as any} className="block h-full">
+      <Link to="/atlas" search={{ site: item.id }} className="block h-full">
         {cardBody}
       </Link>
     );

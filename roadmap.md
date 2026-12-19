@@ -1,3 +1,11 @@
+# Unified Heritage Atlas
+- [x] Move every curated heritage pin onto the main map, retaining site stories and category filters.
+- [x] Remove the separate curated map and historical-map feature; update site links.
+- [x] Add subtle raised state outlines on selection, preserving Google Maps zoom, pan and attribution.
+- [x] Verify all heritage pins and trail-stop merging (3 tests), page filters, removed tabs/timeline, and mobile width; build OK.
+- [x] Complete independent review; refresh marker interactions when trail data arrives after the map loads.
+- [ ] Google Maps rendering and state relief await a check in the user preview, since the sandbox cannot render Google Maps.
+
 # Multilingual corrections
 - [x] Sweep shared screens and prevent individual translation callers from clearing other pending text or repeating in-flight requests.
 - [x] Fix shared text tracking and language queue/cache.
