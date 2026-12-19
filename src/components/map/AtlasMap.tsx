@@ -247,7 +247,7 @@ export function AtlasMap({ initialSiteId }: { initialSiteId?: string }) {
         </details>
       </div>
       <div ref={stageRef} className="relief-stage" role="region" aria-label="Heritage Atlas map of India">
-        <ReliefScene selected={selectedState} hovered={hoveredState} region={region} pins={visiblePins} onSelect={setSelectedState} onHover={setHoveredState} onPin={openPin} onReady={() => setReady(true)} api={reliefApi} userPos={userPos} visitedIds={visitedIds} />
+        <ReliefScene selected={selectedState} hovered={hoveredState} region={region} onSelect={setSelectedState} onHover={setHoveredState} onReady={() => setReady(true)} api={reliefApi} userPos={userPos} />
         <div className="relief-brand"><Compass size={30} strokeWidth={0.8} /><div><em>Bhārat</em><small>8°4′N – 37°6′N · 68°7′E – 97°25′E</small></div></div>
         {hoveredState && hoveredState !== selectedState && <div className="relief-tooltip">{hoveredState}</div>}
         <div className="relief-tools">

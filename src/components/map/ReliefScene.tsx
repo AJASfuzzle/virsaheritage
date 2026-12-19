@@ -3,15 +3,14 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, Environment, Lightformer, Grid } from '@react-three/drei';
 import { EdgesGeometry, ExtrudeGeometry, Float32BufferAttribute, Group, PCFShadowMap, Shape, Vector3 } from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
-import { reliefStates, projectPoint, focusFrame, containsPoint, type Region } from './relief-data';
-import type { AtlasPin } from '@/lib/atlas-pins';
+import { reliefStates, projectPoint, focusFrame, type Region } from './relief-data';
 
 export type ReliefHandle = { zoom: (factor: number) => void; reset: () => void; locate: (lat: number, lng: number) => void };
 type Props = {
-  selected: string | null; hovered: string | null; region: Region; pins: AtlasPin[];
+  selected: string | null; hovered: string | null; region: Region;
   onSelect: (name: string | null) => void; onHover: (name: string | null) => void;
-  onPin: (pin: AtlasPin) => void; onReady: () => void; api: RefObject<ReliefHandle | null>;
-  userPos: { lat: number; lng: number } | null; visitedIds: Set<string>;
+  onReady: () => void; api: RefObject<ReliefHandle | null>;
+  userPos: { lat: number; lng: number } | null;
 };
 function StateShape({ state, active, hovered, muted, groupRef, onSelect, onHover }: {
   state: typeof reliefStates[number]; active: boolean; hovered: boolean; muted: boolean;
@@ -51,11 +50,8 @@ function World(props: Props) {
   const groups = useRef(new Map<string, Group>());
   const flight = useRef<{ from: Vector3; to: Vector3; fromTarget: Vector3; toTarget: Vector3; elapsed: number } | null>(null);
   const ready = useRef(false);
-  const pinNodes = useRef(new Map<string, HTMLButtonElement>());
   const userNode = useRef<HTMLSpanElement | null>(null);
-  const latest = useRef(props); latest.current = props;
   const reduced = useRef(false);
-  const pinStates = useMemo(() => new Map(props.pins.map(pin => [pin.id, reliefStates.find(s => containsPoint(s.name, pin.lng, pin.lat))?.name])), [props.pins]);
   function fly(target: Vector3, distance: number) {
     if (!controls.current) return;
     flight.current = { from: camera.position.clone(), to: target.clone().add(new Vector3(0, distance * 0.72, distance * 0.7)), fromTarget: controls.current.target.clone(), toTarget: target, elapsed: 0 };
@@ -79,17 +75,10 @@ function World(props: Props) {
   useEffect(() => {
     const host = gl.domElement.parentElement;
     if (!host) return;
-    for (const pin of props.pins) {
-      const button = document.createElement('button');
-      button.className = 'relief-pin'; button.setAttribute('aria-label', `Explore ${pin.name}`); button.title = pin.name;
-      Object.assign(button.style, { position: 'absolute', zIndex: '12', left: '0', top: '0' });
-      button.addEventListener('click', () => latest.current.onPin(pin));
-      host.append(button); pinNodes.current.set(pin.id, button);
-    }
     const user = document.createElement('span'); user.className = 'relief-user'; user.title = 'You are here';
     Object.assign(user.style, { position: 'absolute', zIndex: '13', display: 'none' }); host.append(user); userNode.current = user;
-    return () => { pinNodes.current.forEach(node => node.remove()); pinNodes.current.clear(); user.remove(); userNode.current = null; };
-  }, [gl, props.pins]);
+    return () => { user.remove(); userNode.current = null; };
+  }, [gl]);
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05);
     for (const state of reliefStates) {
@@ -108,23 +97,6 @@ function World(props: Props) {
       if (t === 1) flight.current = null;
     }
     const projected = new Vector3();
-    const occupied: Array<[number, number]> = [];
-    for (const pin of props.pins) {
-      const node = pinNodes.current.get(pin.id); if (!node) continue;
-      const [x, z] = projectPoint(pin.lng, pin.lat);
-      const name = pinStates.get(pin.id), lift = name ? groups.current.get(name)?.position.y ?? 0 : 0;
-      projected.set(x, 0.6 + lift, z).project(camera);
-      const baseX = (projected.x + 1) * size.width / 2, baseY = (1 - projected.y) * size.height / 2;
-      let px = baseX, py = baseY;
-      for (let step = 0; step < 120 && occupied.some(([ox, oy]) => Math.hypot(px - ox, py - oy) < 23); step++) {
-        const radius = 12 + 5 * Math.sqrt(step), angle = step * 2.4;
-        px = baseX + Math.cos(angle) * radius; py = baseY + Math.sin(angle) * radius;
-      }
-      occupied.push([px, py]);
-      node.style.transform = `translate(${px - 5}px, ${py - 5}px)`;
-      node.style.visibility = Math.abs(projected.x) <= 1 && Math.abs(projected.y) <= 1 && projected.z < 1 ? 'visible' : 'hidden';
-      node.classList.toggle('is-visited', props.visitedIds.has(pin.trail?.id ?? pin.id));
-    }
     if (userNode.current) {
       userNode.current.style.display = props.userPos ? 'block' : 'none';
       if (props.userPos) { const [x,z] = projectPoint(props.userPos.lng, props.userPos.lat); projected.set(x,0.8,z).project(camera); userNode.current.style.transform = `translate(${(projected.x+1)*size.width/2-7}px, ${(1-projected.y)*size.height/2-7}px)`; }
