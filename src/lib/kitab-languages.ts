@@ -97,6 +97,10 @@ export const FILTERS: Filter[] = ["All", "Indian", "Endangered", "International"
 
 export const LANGUAGE_COUNT = languages.length;
 
+export function hasLanguageSpeechControl(lang: Lang) {
+  return !["Kota", "Kurumba", "Nocte", "Sherdukpen"].includes(lang.name);
+}
+
 export function languageAudio(lang: Lang) {
   const phrase = lang.phrase?.trim() ?? "";
   return {

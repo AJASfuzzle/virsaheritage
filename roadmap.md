@@ -9,7 +9,8 @@
 - [x] Add sourced speaker counts for twelve named entries, including Paniya; retain estimate/combined-count labels where necessary.
 - [ ] Kurumba combined speaker total remains unverified: the label covers several varieties, and the available community population must not be substituted for speakers.
 - [x] Use consistent simple cards and details, without descriptions or extra metadata.
-- [x] Owner-supplied phrases connected for 19 languages; languages without a phrase show no speech icon (Kota, Kurumba, Nocte, Sherdukpen by request; Kinnauri, Paniya, Toto still lack a phrase).
+- [x] Owner-supplied phrases connected for 19 languages; remove speech icons only for Kota, Kurumba, Nocte and Sherdukpen.
+- [ ] Connect Paniya, Toto and Kinnauri phrases: waiting for the owner to resend their phrases, which are absent from the two accessible screenshots. Icons restored with playback pending.
 - [x] Speaker counts show the number only, no brackets or notes. Galo, Sherdukpen and Sumi counts remain unfilled.
 - [x] Add requested missing languages with source-backed facts and no duplicate entries.
 - [x] Connect archive and homepage totals to the catalogue; preserve filters and leave the existing heritage-only Atlas pins unchanged (no language pins currently exist).

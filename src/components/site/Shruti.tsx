@@ -7,7 +7,7 @@ import { synthesizePhrase } from "@/lib/tts.functions";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { FILTERS, LANGUAGE_COUNT, filterLanguages, languageAudio, type Filter, type Lang } from "@/lib/kitab-languages";
+import { FILTERS, LANGUAGE_COUNT, filterLanguages, hasLanguageSpeechControl, languageAudio, type Filter, type Lang } from "@/lib/kitab-languages";
 
 const statusClass = {
   Endangered: "bg-destructive/15 text-destructive ring-destructive/30",
@@ -109,8 +109,7 @@ export function Shruti() {
     const isPlaying = playing === lang.name;
     const isLoading = loading === lang.name;
     const clip = languageAudio(lang);
-    // No verified phrase: show no speech control rather than a silent button.
-    if (!clip.text) return null;
+    if (!hasLanguageSpeechControl(lang)) return null;
     return (
       <div className="mt-6 flex items-center gap-3 rounded-2xl bg-background/40 p-3 ring-1 ring-white/5">
         <Button
@@ -118,14 +117,14 @@ export function Shruti() {
           onClick={() => void speak(lang)}
           aria-label={isPlaying ? `Pause ${lang.name}` : `Play ${lang.name}`}
           aria-pressed={isPlaying}
-          disabled={isLoading}
+          disabled={isLoading || !clip.text}
           size="icon"
           className="btn-glossy relative grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full gradient-ember text-primary-foreground shadow-[0_8px_22px_-8px_oklch(0.74_0.13_75/0.7)] disabled:opacity-70"
         >
           {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : isPlaying ? <Pause className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
         </Button>
         <div className="min-w-0 flex-1">
-          <div className="text-xs text-muted-foreground">{clip.label}</div>
+          <div className="text-xs text-muted-foreground">{clip.text ? clip.label : "Phrase pending"}</div>
           {lang.phrase && <div className="font-display text-lg italic leading-tight" data-i18n-skip>"{lang.phrase}"</div>}
           {lang.meaning && <div className="mt-0.5 text-xs text-muted-foreground">{lang.meaning}</div>}
         </div>

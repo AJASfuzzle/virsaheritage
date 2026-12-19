@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { additionalLanguages } from "./kitab-additions";
-import { filterLanguages, LANGUAGE_COUNT, languages, languageAudio } from "./kitab-languages";
+import { filterLanguages, hasLanguageSpeechControl, LANGUAGE_COUNT, languages, languageAudio } from "./kitab-languages";
 
 const requested = [
   "Hindi", "Bengali", "Marathi", "Telugu", "Tamil", "Gujarati", "Urdu", "Kannada", "Malayalam", "Punjabi",
@@ -9,6 +9,15 @@ const requested = [
 ];
 
 describe("Kitab expansion", () => {
+  it("removes speech controls only for the four owner-named languages", () => {
+    expect(languages.filter((lang) => !hasLanguageSpeechControl(lang)).map((lang) => lang.name).sort())
+      .toEqual(["Kota", "Kurumba", "Nocte", "Sherdukpen"]);
+    for (const name of ["Paniya", "Toto", "Kinnauri"]) {
+      const lang = languages.find((entry) => entry.name === name);
+      if (!lang) throw new Error(`Missing ${name}`);
+      expect(hasLanguageSpeechControl(lang), name).toBe(true);
+    }
+  });
   it.each([
     ["Sora (Saora)", "~409,500"], ["Kuvi", "~43,900"],
     ["Birhor", "~2,000"], ["Asur", "~7,000"],
