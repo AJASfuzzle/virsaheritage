@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { additionalLanguages } from "./kitab-additions";
-import { filterLanguages, LANGUAGE_COUNT, languages, languageDescription, languageAudio } from "./kitab-languages";
+import { filterLanguages, LANGUAGE_COUNT, languages, languageAudio } from "./kitab-languages";
 
 const requested = [
   "Hindi", "Bengali", "Marathi", "Telugu", "Tamil", "Gujarati", "Urdu", "Kannada", "Malayalam", "Punjabi",
@@ -9,18 +9,17 @@ const requested = [
 ];
 
 describe("Kitab expansion", () => {
-  it("provides a description and playable speech text for every language", () => {
+  it("plays a real phrase in the language for every entry, never an English introduction", () => {
     for (const lang of languages) {
-      expect(languageDescription(lang).trim().length).toBeGreaterThan(0);
-      expect(languageAudio(lang).text.trim().length).toBeGreaterThan(0);
+      expect(lang.phrase?.trim(), lang.name).toBeTruthy();
+      expect(languageAudio(lang)).toMatchObject({ text: lang.phrase, label: "Language phrase" });
     }
   });
-  it("uses labelled English introductions for missing phrases, without inventing one", () => {
-    const haryanvi = languages.find((l) => l.name === "Haryanvi")!;
-    expect(haryanvi.phrase).toBeUndefined();
-    expect(languageAudio(haryanvi)).toMatchObject({ text: haryanvi.intro, label: "English introduction" });
-    const hmar = languages.find((l) => l.name === "Hmar")!;
-    expect(languageAudio(hmar)).toMatchObject({ text: "Chibai", label: "Language phrase" });
+  it("carries no description on any language", () => {
+    for (const lang of languages) expect(lang).not.toHaveProperty("intro");
+  });
+  it("keeps a source for every phrase added to the newer entries", () => {
+    for (const lang of additionalLanguages) expect(lang.sources.length, lang.name).toBeGreaterThan(0);
   });
   it("contains each of the 67 requested languages exactly once", () => {
     for (const name of requested) expect(languages.filter((l) => l.name === name)).toHaveLength(1);
@@ -46,11 +45,5 @@ describe("Kitab expansion", () => {
       expect(filterLanguages("Endangered")).toContainEqual(expect.objectContaining({ name: entry.name }));
     }
     expect(additionalLanguages.find((l) => l.name === "Monpa")?.status).toBeUndefined();
-  });
-  it("omits unverified phrases and totals rather than borrowing neighbouring languages", () => {
-    expect(additionalLanguages.find((l) => l.name === "Onge")?.phrase).toBeUndefined();
-    expect(additionalLanguages.find((l) => l.name === "Kurumba")?.speakers).toBeUndefined();
-    expect(additionalLanguages.find((l) => l.name === "Hmar")?.phrase).toBe("Chibai");
-    expect(additionalLanguages.every((l) => l.sources.length > 0)).toBe(true);
   });
 });

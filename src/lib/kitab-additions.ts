@@ -6,7 +6,6 @@ export type LanguageAddition = {
   script?: string;
   speakers?: string;
   family?: string;
-  intro?: string;
   phrase?: string;
   meaning?: string;
   status?: "Endangered" | "Vulnerable" | "Stable";
@@ -20,7 +19,6 @@ export const additionalLanguages: LanguageAddition[] = [
     "name": "Hindi",
     "region": "Northern and central India",
     "family": "Indo-European · Indo-Aryan",
-    "intro": "Hindi belongs to the Indo-European · Indo-Aryan family and is spoken in Northern and central India.",
     "sources": [
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://www.omniglot.com/writing/hindi.htm",
@@ -36,7 +34,6 @@ export const additionalLanguages: LanguageAddition[] = [
     "name": "Bengali",
     "region": "West Bengal · Tripura · Bangladesh",
     "family": "Indo-European · Indo-Aryan",
-    "intro": "Bengali belongs to the Indo-European · Indo-Aryan family and is spoken in West Bengal · Tripura · Bangladesh.",
     "sources": [
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://www.omniglot.com/writing/bengali.htm",
@@ -52,7 +49,6 @@ export const additionalLanguages: LanguageAddition[] = [
     "name": "Marathi",
     "region": "Maharashtra · Goa",
     "family": "Indo-European · Indo-Aryan",
-    "intro": "Marathi belongs to the Indo-European · Indo-Aryan family and is spoken in Maharashtra · Goa.",
     "sources": [
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://www.omniglot.com/writing/marathi.htm",
@@ -68,7 +64,6 @@ export const additionalLanguages: LanguageAddition[] = [
     "name": "Telugu",
     "region": "Andhra Pradesh · Telangana",
     "family": "Dravidian",
-    "intro": "Telugu belongs to the Dravidian family and is spoken in Andhra Pradesh · Telangana.",
     "sources": [
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://www.omniglot.com/writing/telugu.htm",
@@ -84,7 +79,6 @@ export const additionalLanguages: LanguageAddition[] = [
     "name": "Tamil",
     "region": "Tamil Nadu · Sri Lanka · Singapore",
     "family": "Dravidian",
-    "intro": "Tamil belongs to the Dravidian family and is spoken in Tamil Nadu · Sri Lanka · Singapore.",
     "sources": [
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://www.omniglot.com/writing/tamil.htm",
@@ -100,7 +94,6 @@ export const additionalLanguages: LanguageAddition[] = [
     "name": "Gujarati",
     "region": "Gujarat",
     "family": "Indo-European · Indo-Aryan",
-    "intro": "Gujarati belongs to the Indo-European · Indo-Aryan family and is spoken in Gujarat.",
     "sources": [
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://www.omniglot.com/writing/gujarati.htm",
@@ -116,7 +109,6 @@ export const additionalLanguages: LanguageAddition[] = [
     "name": "Urdu",
     "region": "India · Pakistan",
     "family": "Indo-European · Indo-Aryan",
-    "intro": "Urdu belongs to the Indo-European · Indo-Aryan family and is spoken in India · Pakistan.",
     "sources": [
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://www.omniglot.com/writing/urdu.htm",
@@ -132,7 +124,6 @@ export const additionalLanguages: LanguageAddition[] = [
     "name": "Kannada",
     "region": "Karnataka",
     "family": "Dravidian",
-    "intro": "Kannada belongs to the Dravidian family and is spoken in Karnataka.",
     "sources": [
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://www.omniglot.com/writing/kannada.htm",
@@ -148,7 +139,6 @@ export const additionalLanguages: LanguageAddition[] = [
     "name": "Malayalam",
     "region": "Kerala · Lakshadweep",
     "family": "Dravidian",
-    "intro": "Malayalam belongs to the Dravidian family and is spoken in Kerala · Lakshadweep.",
     "sources": [
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://www.omniglot.com/writing/malayalam.htm",
@@ -164,7 +154,6 @@ export const additionalLanguages: LanguageAddition[] = [
     "name": "Punjabi",
     "region": "Punjab, India · Punjab, Pakistan",
     "family": "Indo-European · Indo-Aryan",
-    "intro": "Punjabi belongs to the Indo-European · Indo-Aryan family and is spoken in Punjab, India · Punjab, Pakistan.",
     "sources": [
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://www.omniglot.com/writing/punjabi.htm",
@@ -180,7 +169,6 @@ export const additionalLanguages: LanguageAddition[] = [
     "name": "Garhwali",
     "region": "Garhwal, Uttarakhand",
     "family": "Indo-European · Indo-Aryan",
-    "intro": "Garhwali belongs to the Indo-European · Indo-Aryan family and is spoken in Garhwal, Uttarakhand.",
     "sources": [
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://www.omniglot.com/writing/garhwali.htm",
@@ -196,7 +184,6 @@ export const additionalLanguages: LanguageAddition[] = [
     "name": "Kumaoni",
     "region": "Kumaon, Uttarakhand",
     "family": "Indo-European · Indo-Aryan",
-    "intro": "Kumaoni belongs to the Indo-European · Indo-Aryan family and is spoken in Kumaon, Uttarakhand.",
     "sources": [
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://www.omniglot.com/writing/kumaoni.htm"
@@ -209,7 +196,6 @@ export const additionalLanguages: LanguageAddition[] = [
     "name": "Rajasthani (Marwari)",
     "region": "Western Rajasthan",
     "family": "Indo-European · Indo-Aryan",
-    "intro": "Rajasthani (Marwari) belongs to the Indo-European · Indo-Aryan family and is spoken in Western Rajasthan.",
     "sources": [
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://www.omniglot.com/writing/marwari.htm"
@@ -222,7 +208,6 @@ export const additionalLanguages: LanguageAddition[] = [
     "name": "Chhattisgarhi",
     "region": "Chhattisgarh",
     "family": "Indo-European · Indo-Aryan",
-    "intro": "Chhattisgarhi belongs to the Indo-European · Indo-Aryan family and is spoken in Chhattisgarh.",
     "sources": [
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://www.omniglot.com/writing/chhattisgarhi.htm"
@@ -235,7 +220,6 @@ export const additionalLanguages: LanguageAddition[] = [
     "name": "Magahi",
     "region": "Bihar",
     "family": "Indo-European · Indo-Aryan",
-    "intro": "Magahi belongs to the Indo-European · Indo-Aryan family and is spoken in Bihar.",
     "sources": [
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://www.omniglot.com/writing/magahi.htm"
@@ -248,7 +232,6 @@ export const additionalLanguages: LanguageAddition[] = [
     "name": "Awadhi",
     "region": "Awadh, Uttar Pradesh",
     "family": "Indo-European · Indo-Aryan",
-    "intro": "Awadhi belongs to the Indo-European · Indo-Aryan family and is spoken in Awadh, Uttar Pradesh.",
     "sources": [
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://www.omniglot.com/writing/awadhi.htm"
@@ -261,7 +244,6 @@ export const additionalLanguages: LanguageAddition[] = [
     "name": "Bundeli",
     "region": "Bundelkhand, Madhya Pradesh · Uttar Pradesh",
     "family": "Indo-European · Indo-Aryan",
-    "intro": "Bundeli belongs to the Indo-European · Indo-Aryan family and is spoken in Bundelkhand, Madhya Pradesh · Uttar Pradesh.",
     "sources": [
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://en.wikipedia.org/wiki/Bundeli_language"
@@ -274,7 +256,6 @@ export const additionalLanguages: LanguageAddition[] = [
     "name": "Haryanvi",
     "region": "Haryana",
     "family": "Indo-European · Indo-Aryan",
-    "intro": "Haryanvi belongs to the Indo-European · Indo-Aryan family and is spoken in Haryana.",
     "sources": [
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://www.omniglot.com/writing/haryanvi.htm"
@@ -287,7 +268,6 @@ export const additionalLanguages: LanguageAddition[] = [
     "name": "Kinnauri",
     "region": "Kinnaur, Himachal Pradesh",
     "family": "Sino-Tibetan",
-    "intro": "Kinnauri belongs to the Sino-Tibetan family and is spoken in Kinnaur, Himachal Pradesh.",
     "sources": [
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://www.endangeredlanguages.com/elp-language/4373"
@@ -298,7 +278,6 @@ export const additionalLanguages: LanguageAddition[] = [
     "name": "Sora (Saora)",
     "region": "Odisha · Andhra Pradesh",
     "family": "Austroasiatic · Munda",
-    "intro": "Sora (Saora) belongs to the Austroasiatic · Munda family and is spoken in Odisha · Andhra Pradesh.",
     "sources": [
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://www.omniglot.com/writing/sora.htm"
@@ -310,7 +289,6 @@ export const additionalLanguages: LanguageAddition[] = [
     "name": "Kui",
     "region": "Odisha",
     "family": "Dravidian",
-    "intro": "Kui belongs to the Dravidian family and is spoken in Odisha.",
     "sources": [
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://www.endangeredalphabets.net/kui/"
@@ -323,7 +301,6 @@ export const additionalLanguages: LanguageAddition[] = [
     "name": "Kuvi",
     "region": "Odisha · Andhra Pradesh",
     "family": "Dravidian",
-    "intro": "Kuvi belongs to the Dravidian family and is spoken in Odisha · Andhra Pradesh.",
     "sources": [
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://en.wikipedia.org/wiki/Kuvi_language"
@@ -335,7 +312,6 @@ export const additionalLanguages: LanguageAddition[] = [
     "name": "Juang",
     "region": "Odisha",
     "family": "Austroasiatic · Munda",
-    "intro": "Juang belongs to the Austroasiatic · Munda family and is spoken in Odisha.",
     "sources": [
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://www.omniglot.com/writing/juang.htm"
@@ -348,7 +324,6 @@ export const additionalLanguages: LanguageAddition[] = [
     "name": "Birhor",
     "region": "Jharkhand and adjoining states",
     "family": "Austroasiatic · Munda",
-    "intro": "Birhor belongs to the Austroasiatic · Munda family and is spoken in Jharkhand and adjoining states.",
     "sources": [
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2025/dec/doc2025125718201.pdf",
@@ -364,7 +339,6 @@ export const additionalLanguages: LanguageAddition[] = [
     "name": "Asur",
     "region": "Jharkhand",
     "family": "Austroasiatic · Munda",
-    "intro": "Asur belongs to the Austroasiatic · Munda family and is spoken in Jharkhand.",
     "sources": [
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://www.endangeredlanguages.com/elp-language/1579"
@@ -374,7 +348,6 @@ export const additionalLanguages: LanguageAddition[] = [
     "name": "Kharia",
     "region": "Jharkhand · Odisha",
     "family": "Austroasiatic · Munda",
-    "intro": "Kharia belongs to the Austroasiatic · Munda family and is spoken in Jharkhand · Odisha.",
     "sources": [
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://www.omniglot.com/writing/kharia.htm"
@@ -387,7 +360,6 @@ export const additionalLanguages: LanguageAddition[] = [
     "name": "Malto",
     "region": "Rajmahal Hills, Jharkhand",
     "family": "Dravidian",
-    "intro": "Malto belongs to the Dravidian family and is spoken in Rajmahal Hills, Jharkhand.",
     "sources": [
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://www.omniglot.com/writing/malto.htm"
@@ -397,7 +369,6 @@ export const additionalLanguages: LanguageAddition[] = [
     "name": "Sadri (Nagpuri)",
     "region": "Jharkhand and adjoining eastern India",
     "family": "Indo-European · Indo-Aryan",
-    "intro": "Sadri and Nagpuri names occur in eastern India; Census records Sadan/Sadri and Nagpuria separately.",
     "sources": [
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://www.omniglot.com/writing/sadri.htm"
@@ -409,7 +380,6 @@ export const additionalLanguages: LanguageAddition[] = [
     "name": "Lambadi (Banjara)",
     "region": "Karnataka · Telangana · Deccan",
     "family": "Indo-European · Indo-Aryan",
-    "intro": "The language of Banjara communities; Census reports Lambadi, Banjari and Sugali under separate labels.",
     "sources": [
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://www.omniglot.com/writing/lambadi.htm"
@@ -421,7 +391,6 @@ export const additionalLanguages: LanguageAddition[] = [
     "name": "Kota",
     "region": "Nilgiris, Tamil Nadu",
     "family": "Dravidian",
-    "intro": "Kota belongs to the Dravidian family and is spoken in Nilgiris, Tamil Nadu.",
     "sources": [
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://www.endangeredlanguages.com/elp-language/4369"
@@ -433,7 +402,6 @@ export const additionalLanguages: LanguageAddition[] = [
     "name": "Kurumba",
     "region": "Nilgiris, Tamil Nadu · Kerala · Karnataka",
     "family": "Dravidian",
-    "intro": "Kurumba is a cover term for several distinct Southern Dravidian languages of the Nilgiris.",
     "sources": [
       "https://dobes.mpi.nl/posters/print/eurasia-kurumba-print.pdf"
     ]
@@ -442,7 +410,6 @@ export const additionalLanguages: LanguageAddition[] = [
     "name": "Paniya",
     "region": "Kerala · Nilgiris",
     "family": "Dravidian",
-    "intro": "Paniya belongs to the Dravidian family and is spoken in Kerala · Nilgiris.",
     "sources": [
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://en.wikipedia.org/wiki/Paniya_language"
@@ -453,7 +420,6 @@ export const additionalLanguages: LanguageAddition[] = [
     "name": "Beary",
     "region": "Coastal Karnataka · Northern Kerala",
     "family": "Dravidian",
-    "intro": "Beary belongs to the Dravidian family and is spoken in Coastal Karnataka · Northern Kerala.",
     "sources": [
       "https://www.omniglot.com/writing/beary.htm",
       "https://www.omniglot.com/writing/beary.htm"
@@ -465,7 +431,6 @@ export const additionalLanguages: LanguageAddition[] = [
     "name": "Adi",
     "region": "Arunachal Pradesh",
     "family": "Sino-Tibetan · Tani",
-    "intro": "Adi belongs to the Sino-Tibetan · Tani family and is spoken in Arunachal Pradesh.",
     "sources": [
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://www.omniglot.com/writing/adi.htm"
@@ -477,7 +442,6 @@ export const additionalLanguages: LanguageAddition[] = [
     "name": "Galo",
     "region": "Arunachal Pradesh · Assam",
     "family": "Sino-Tibetan · Tani",
-    "intro": "Galo belongs to the Sino-Tibetan · Tani family and is spoken in Arunachal Pradesh · Assam.",
     "sources": [
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://www.omniglot.com/writing/galo.htm",
@@ -492,7 +456,6 @@ export const additionalLanguages: LanguageAddition[] = [
     "name": "Monpa",
     "region": "Western Arunachal Pradesh",
     "family": "Sino-Tibetan",
-    "intro": "Monpa is a community label covering distinct language varieties in western Arunachal Pradesh.",
     "sources": [
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf"
     ]
@@ -501,7 +464,6 @@ export const additionalLanguages: LanguageAddition[] = [
     "name": "Wancho",
     "region": "Longding, Arunachal Pradesh",
     "family": "Sino-Tibetan",
-    "intro": "Wancho belongs to the Sino-Tibetan family and is spoken in Longding, Arunachal Pradesh.",
     "sources": [
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://www.omniglot.com/writing/wancho.htm"
@@ -514,7 +476,6 @@ export const additionalLanguages: LanguageAddition[] = [
     "name": "Nocte",
     "region": "Tirap, Arunachal Pradesh",
     "family": "Sino-Tibetan",
-    "intro": "Nocte belongs to the Sino-Tibetan family and is spoken in Tirap, Arunachal Pradesh.",
     "sources": [
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf"
     ],
@@ -524,7 +485,6 @@ export const additionalLanguages: LanguageAddition[] = [
     "name": "Tangsa",
     "region": "Arunachal Pradesh · Assam · Myanmar",
     "family": "Sino-Tibetan",
-    "intro": "Tangsa covers multiple Sino-Tibetan varieties across northeastern India and Myanmar.",
     "sources": [
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://www.omniglot.com/writing/tangsa.htm"
@@ -535,7 +495,6 @@ export const additionalLanguages: LanguageAddition[] = [
     "name": "Sherdukpen",
     "region": "West Kameng, Arunachal Pradesh",
     "family": "Sino-Tibetan",
-    "intro": "Sherdukpen belongs to the Sino-Tibetan family and is spoken in West Kameng, Arunachal Pradesh.",
     "sources": [
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://www.omniglot.com/language/numbers/sherdukpen.htm"
@@ -546,7 +505,6 @@ export const additionalLanguages: LanguageAddition[] = [
     "name": "Thadou (Kuki)",
     "region": "Manipur and adjoining northeastern states",
     "family": "Sino-Tibetan",
-    "intro": "Thadou (Kuki) belongs to the Sino-Tibetan family and is spoken in Manipur and adjoining northeastern states.",
     "sources": [
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://www.omniglot.com/writing/thadou.htm"
@@ -559,7 +517,6 @@ export const additionalLanguages: LanguageAddition[] = [
     "name": "Hmar",
     "region": "Manipur · Mizoram · Assam",
     "family": "Sino-Tibetan",
-    "intro": "Hmar belongs to the Sino-Tibetan family and is spoken in Manipur · Mizoram · Assam.",
     "sources": [
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://www.omniglot.com/writing/hmar.htm",
@@ -575,7 +532,6 @@ export const additionalLanguages: LanguageAddition[] = [
     "name": "Sumi (Sema)",
     "region": "Nagaland",
     "family": "Sino-Tibetan",
-    "intro": "Sumi (Sema) belongs to the Sino-Tibetan family and is spoken in Nagaland.",
     "sources": [
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://www.omniglot.com/writing/sumi.htm"
@@ -587,7 +543,6 @@ export const additionalLanguages: LanguageAddition[] = [
     "name": "Rengma",
     "region": "Nagaland · Assam",
     "family": "Sino-Tibetan",
-    "intro": "Rengma belongs to the Sino-Tibetan family and is spoken in Nagaland · Assam.",
     "sources": [
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf"
     ],
@@ -597,7 +552,6 @@ export const additionalLanguages: LanguageAddition[] = [
     "name": "Dimasa",
     "region": "Assam · Nagaland",
     "family": "Sino-Tibetan",
-    "intro": "Dimasa belongs to the Sino-Tibetan family and is spoken in Assam · Nagaland.",
     "sources": [
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://www.omniglot.com/writing/dimasa.htm"
@@ -610,7 +564,6 @@ export const additionalLanguages: LanguageAddition[] = [
     "name": "Rabha",
     "region": "Assam · Meghalaya",
     "family": "Sino-Tibetan",
-    "intro": "Rabha belongs to the Sino-Tibetan family and is spoken in Assam · Meghalaya.",
     "sources": [
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://www.omniglot.com/writing/rabha.htm"
@@ -623,7 +576,6 @@ export const additionalLanguages: LanguageAddition[] = [
     "name": "Tiwa",
     "region": "Assam · Meghalaya",
     "family": "Sino-Tibetan",
-    "intro": "Tiwa belongs to the Sino-Tibetan family and is spoken in Assam · Meghalaya.",
     "sources": [
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://en.wikipedia.org/wiki/Tiwa_language_(India)"
@@ -636,7 +588,6 @@ export const additionalLanguages: LanguageAddition[] = [
     "name": "Toto",
     "region": "Totopara, West Bengal",
     "family": "Sino-Tibetan",
-    "intro": "Toto belongs to the Sino-Tibetan family and is spoken in Totopara, West Bengal.",
     "sources": [
       "https://censusindia.mha.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf",
       "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2025/dec/doc2025125718201.pdf",
@@ -651,7 +602,6 @@ export const additionalLanguages: LanguageAddition[] = [
     "name": "Onge",
     "region": "Little Andaman",
     "family": "Ongan",
-    "intro": "Onge belongs to the Ongan family and is spoken in Little Andaman.",
     "sources": [
       "https://endangeredlanguages.com/elp-language/onge",
       "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2025/dec/doc2025125718201.pdf",
@@ -666,7 +616,6 @@ export const additionalLanguages: LanguageAddition[] = [
     "name": "Italian",
     "region": "Italy · Switzerland · San Marino · Vatican City",
     "family": "Indo-European · Romance",
-    "intro": "Italian belongs to the Indo-European · Romance family and is spoken in Italy · Switzerland · San Marino · Vatican City.",
     "sources": [
       "https://www.omniglot.com/writing/italian.htm",
       "https://omniglot.com/language/phrases/hello.htm"
@@ -682,7 +631,6 @@ export const additionalLanguages: LanguageAddition[] = [
     "name": "Greek",
     "region": "Greece · Cyprus",
     "family": "Indo-European · Hellenic",
-    "intro": "Greek belongs to the Indo-European · Hellenic family and is spoken in Greece · Cyprus.",
     "sources": [
       "https://www.omniglot.com/writing/greek.htm",
       "https://omniglot.com/language/phrases/hello.htm"
@@ -698,7 +646,6 @@ export const additionalLanguages: LanguageAddition[] = [
     "name": "Hebrew",
     "region": "Israel · diaspora",
     "family": "Afro-Asiatic · Semitic",
-    "intro": "Hebrew belongs to the Afro-Asiatic · Semitic family and is spoken in Israel · diaspora.",
     "sources": [
       "https://www.omniglot.com/writing/hebrew.htm",
       "https://omniglot.com/language/phrases/hello.htm"
@@ -714,7 +661,6 @@ export const additionalLanguages: LanguageAddition[] = [
     "name": "Burmese",
     "region": "Myanmar",
     "family": "Sino-Tibetan",
-    "intro": "Burmese belongs to the Sino-Tibetan family and is spoken in Myanmar.",
     "sources": [
       "https://www.omniglot.com/writing/burmese.htm",
       "https://omniglot.com/language/phrases/hello.htm"
@@ -730,7 +676,6 @@ export const additionalLanguages: LanguageAddition[] = [
     "name": "Khmer",
     "region": "Cambodia · Vietnam · Thailand",
     "family": "Austroasiatic",
-    "intro": "Khmer belongs to the Austroasiatic family and is spoken in Cambodia · Vietnam · Thailand.",
     "sources": [
       "https://www.omniglot.com/writing/khmer.htm",
       "https://omniglot.com/language/phrases/hello.htm"
@@ -745,7 +690,6 @@ export const additionalLanguages: LanguageAddition[] = [
     "name": "Vietnamese",
     "region": "Vietnam · diaspora",
     "family": "Austroasiatic · Vietic",
-    "intro": "Vietnamese belongs to the Austroasiatic · Vietic family and is spoken in Vietnam · diaspora.",
     "sources": [
       "https://www.omniglot.com/writing/vietnamese.htm",
       "https://omniglot.com/language/phrases/hello.htm"
@@ -761,7 +705,6 @@ export const additionalLanguages: LanguageAddition[] = [
     "name": "Malay",
     "region": "Malaysia · Brunei · Singapore · Southern Thailand",
     "family": "Austronesian · Malayic",
-    "intro": "Malay belongs to the Austronesian · Malayic family and is spoken in Malaysia · Brunei · Singapore · Southern Thailand.",
     "sources": [
       "https://www.omniglot.com/writing/malay.htm",
       "https://omniglot.com/language/phrases/hello.htm"
@@ -777,7 +720,6 @@ export const additionalLanguages: LanguageAddition[] = [
     "name": "Filipino (Tagalog)",
     "region": "Philippines · diaspora",
     "family": "Austronesian",
-    "intro": "Filipino is a standardized register based on Tagalog, with influences from other Philippine languages.",
     "sources": [
       "https://www.omniglot.com/writing/tagalog.htm",
       "https://omniglot.com/language/phrases/hello.htm"
@@ -793,7 +735,6 @@ export const additionalLanguages: LanguageAddition[] = [
     "name": "Hausa",
     "region": "Nigeria · Niger · West Africa",
     "family": "Afro-Asiatic · Chadic",
-    "intro": "Hausa belongs to the Afro-Asiatic · Chadic family and is spoken in Nigeria · Niger · West Africa.",
     "sources": [
       "https://www.omniglot.com/writing/hausa.htm",
       "https://omniglot.com/language/phrases/hello.htm"
@@ -809,7 +750,6 @@ export const additionalLanguages: LanguageAddition[] = [
     "name": "Yoruba",
     "region": "Nigeria · Benin · Togo",
     "family": "Niger-Congo · Yoruboid",
-    "intro": "Yoruba belongs to the Niger-Congo · Yoruboid family and is spoken in Nigeria · Benin · Togo.",
     "sources": [
       "https://www.omniglot.com/writing/yoruba.htm",
       "https://omniglot.com/language/phrases/hello.htm"
@@ -825,7 +765,6 @@ export const additionalLanguages: LanguageAddition[] = [
     "name": "Zulu",
     "region": "South Africa, especially KwaZulu-Natal",
     "family": "Niger-Congo · Bantu",
-    "intro": "Zulu belongs to the Niger-Congo · Bantu family and is spoken in South Africa, especially KwaZulu-Natal.",
     "sources": [
       "https://www.omniglot.com/writing/zulu.htm",
       "https://omniglot.com/language/phrases/hello.htm"
@@ -841,7 +780,6 @@ export const additionalLanguages: LanguageAddition[] = [
     "name": "Amharic",
     "region": "Ethiopia · diaspora",
     "family": "Afro-Asiatic · Semitic",
-    "intro": "Amharic belongs to the Afro-Asiatic · Semitic family and is spoken in Ethiopia · diaspora.",
     "sources": [
       "https://www.omniglot.com/writing/amharic.htm",
       "https://omniglot.com/language/phrases/hello.htm"
@@ -856,7 +794,6 @@ export const additionalLanguages: LanguageAddition[] = [
     "name": "Quechua",
     "region": "Andes: Peru · Bolivia · Ecuador",
     "family": "Quechuan",
-    "intro": "Quechua is a family of related Andean languages; the phrase here is from Cusco Quechua.",
     "sources": [
       "https://www.omniglot.com/writing/quechua.htm",
       "https://omniglot.com/language/phrases/hello.htm",
@@ -873,7 +810,6 @@ export const additionalLanguages: LanguageAddition[] = [
     "name": "Māori",
     "region": "Aotearoa New Zealand",
     "family": "Austronesian · Polynesian",
-    "intro": "Māori belongs to the Austronesian · Polynesian family and is spoken in Aotearoa New Zealand.",
     "sources": [
       "https://www.omniglot.com/writing/maori.htm",
       "https://omniglot.com/language/phrases/hello.htm",
@@ -890,7 +826,6 @@ export const additionalLanguages: LanguageAddition[] = [
     "name": "Welsh",
     "region": "Wales",
     "family": "Indo-European · Celtic",
-    "intro": "Welsh belongs to the Indo-European · Celtic family and is spoken in Wales.",
     "sources": [
       "https://www.omniglot.com/writing/welsh.htm",
       "https://omniglot.com/language/phrases/hello.htm",
@@ -907,7 +842,6 @@ export const additionalLanguages: LanguageAddition[] = [
     "name": "Irish",
     "region": "Ireland · Northern Ireland",
     "family": "Indo-European · Celtic",
-    "intro": "Irish belongs to the Indo-European · Celtic family and is spoken in Ireland · Northern Ireland.",
     "sources": [
       "https://www.omniglot.com/writing/irish.htm",
       "https://omniglot.com/language/phrases/hello.htm",
@@ -924,7 +858,6 @@ export const additionalLanguages: LanguageAddition[] = [
     "name": "Basque",
     "region": "Basque Country, Spain · France",
     "family": "Language isolate",
-    "intro": "Basque belongs to the Language isolate family and is spoken in Basque Country, Spain · France.",
     "sources": [
       "https://www.omniglot.com/writing/basque.htm",
       "https://omniglot.com/language/phrases/hello.htm"
@@ -940,7 +873,6 @@ export const additionalLanguages: LanguageAddition[] = [
     "name": "Ainu",
     "region": "Hokkaidō, Japan",
     "family": "Language isolate",
-    "intro": "Ainu belongs to the Language isolate family and is spoken in Hokkaidō, Japan.",
     "sources": [
       "https://www.omniglot.com/writing/ainu.htm",
       "https://omniglot.com/language/phrases/hello.htm",

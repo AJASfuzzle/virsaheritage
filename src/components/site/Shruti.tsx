@@ -5,9 +5,9 @@ import { useServerFn } from "@tanstack/react-start";
 import { synthesizePhrase } from "@/lib/tts.functions";
 
 import { toast } from "sonner";
-import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { FILTERS, LANGUAGE_COUNT, filterLanguages, languageDescription, languageAudio, type Filter, type Lang } from "@/lib/kitab-languages";
+import { FILTERS, LANGUAGE_COUNT, filterLanguages, languageAudio, type Filter, type Lang } from "@/lib/kitab-languages";
 
 const statusClass = {
   Endangered: "bg-destructive/15 text-destructive ring-destructive/30",
@@ -125,7 +125,7 @@ export function Shruti() {
         <div className="min-w-0 flex-1">
           <div className="text-xs text-muted-foreground">{clip.label}</div>
           {lang.phrase && <div className="font-display text-lg italic leading-tight" data-i18n-skip>"{lang.phrase}"</div>}
-          <div className="mt-0.5 text-xs text-muted-foreground">{lang.phrase ? lang.meaning : "Listen to an introduction in English."}</div>
+          {lang.meaning && <div className="mt-0.5 text-xs text-muted-foreground">{lang.meaning}</div>}
         </div>
         {isPlaying && <Waves className="h-4 w-4 shrink-0 text-primary animate-pulse" />}
       </div>
@@ -145,7 +145,7 @@ export function Shruti() {
               India speaks in over a thousand tongues. Many will be silent within
             a generation. <span className="italic inline-block ml-[0.28em] mr-[0.18em] pb-[0.14em] leading-[1.15]">Kitab</span> records them -
               pronunciation, proverb, song and script - for the centuries to come.
-              Tap the speaker on any language to hear a phrase or a labelled English introduction.
+              Tap the speaker on any language to hear a phrase.
             </p>
           </div>
           <div className="inline-flex items-center gap-2 rounded-full glass px-4 py-2 text-sm">
@@ -191,8 +191,7 @@ export function Shruti() {
                   </span>}
                 </div>
 
-                <p className="mt-4 text-sm text-muted-foreground">{languageDescription(l)}</p>
-                {(l.family || l.script) && <div className="mt-3 text-xs text-muted-foreground">{[l.family, l.script && `${l.script} script`].filter(Boolean).join(" · ")}</div>}
+                {(l.family || l.script) && <div className="mt-4 text-xs text-muted-foreground">{[l.family, l.script && `${l.script} script`].filter(Boolean).join(" · ")}</div>}
 
                 <div className="mt-auto">{audioControl(l)}</div>
 
@@ -208,10 +207,9 @@ export function Shruti() {
         </div>
       </div>
       <Dialog open={selected !== null} onOpenChange={(open) => { if (!open) setSelected(null); }}>
-        <DialogContent className="max-h-[85vh] overflow-y-auto rounded-3xl">
+        <DialogContent aria-describedby={undefined} className="max-h-[85vh] overflow-y-auto rounded-3xl">
           {selected && <>
             <DialogTitle className="pr-6 font-display text-3xl">{selected.name}</DialogTitle>
-            <DialogDescription>{languageDescription(selected)}</DialogDescription>
             {selected.nativeName && <p data-i18n-skip dir="auto">{selected.nativeName}</p>}
             <p className="text-sm text-muted-foreground">{selected.region}</p>
             {(selected.family || selected.script) && <p className="text-sm text-muted-foreground">{[selected.family, selected.script && `${selected.script} script`].filter(Boolean).join(" · ")}</p>}
