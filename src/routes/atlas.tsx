@@ -29,7 +29,7 @@ function AtlasPage() {
     <div className="mb-6">
       <p className="text-xs uppercase tracking-[0.28em] text-primary/90">Heritage Atlas</p>
       <h1 className="mt-2 font-display text-4xl sm:text-5xl">An atlas of memory.</h1>
-      <p className="mt-2 max-w-2xl text-muted-foreground">Explore monuments, nature, crafts and living traditions on one map. Tap a state to gently lift it, or a pin to discover its story.</p>
+      <p className="mt-2 max-w-2xl text-muted-foreground">Explore India as a living relief. Hover to feel each state rise, tap to lift it from the land and discover its story.</p>
     </div>
     <ClientOnly fallback={<MapLoading />}><Suspense fallback={<MapLoading />}><AtlasMap initialSiteId={site} /></Suspense></ClientOnly>
   </div></div>;

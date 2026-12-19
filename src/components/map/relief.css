@@ -1,0 +1,30 @@
+.relief-atlas { --relief-night: #222332; --relief-ink: #342c25; --relief-paper: #f5efe4; --relief-gold: #ffe0a0; }
+.relief-stage { height: min(72vh, 760px); min-height: 580px; position: relative; overflow: hidden; border-radius: 24px; background: var(--relief-night); box-shadow: 0 22px 48px -22px #33271680; isolation: isolate; }
+.relief-stage canvas { touch-action: none; }
+.relief-brand { position: absolute; top: 20px; left: 22px; color: var(--relief-paper); pointer-events: none; z-index: 20; display: flex; gap: 12px; align-items: center; }
+.relief-brand small { display: block; font-size: 9px; letter-spacing: .14em; opacity: .45; margin-top: 4px; }
+.relief-brand em { font-family: var(--font-display); font-size: 21px; }
+.relief-tools { position: absolute; bottom: 18px; left: 18px; z-index: 25; display: flex; gap: 3px; padding: 5px; background: #191b2cbd; border: 1px solid #ffffff1c; border-radius: 12px; color: var(--relief-paper); }
+.relief-tools button { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 7px; }
+.relief-tools button:hover { background: #ffffff18; }
+.relief-hint { position: absolute; bottom: 25px; left: 50%; transform: translateX(-50%); font-size: 9px; text-transform: uppercase; letter-spacing: .24em; color: #f5efe477; pointer-events: none; white-space: nowrap; }
+.relief-pin { display: block; width: 11px; height: 11px; border-radius: 50%; background: #fff0c4; border: 2px solid #6b4b37; box-shadow: 0 1px 6px #0008; cursor: pointer; transition: transform .15s; }
+.relief-pin::before { content: ''; position: absolute; inset: -8px; }
+.relief-pin:hover, .relief-pin:focus-visible { transform: scale(1.5); outline: 2px solid var(--relief-gold); outline-offset: 3px; }
+.relief-pin.is-visited { background: #71b99c; }
+.relief-user { display: block; width: 14px; height: 14px; border-radius: 50%; background: #dd6565; border: 2px solid white; box-shadow: 0 0 0 6px #dd656544; }
+.relief-state-panel { position: absolute; z-index: 30; right: 12px; top: 12px; bottom: 12px; width: 290px; overflow-y: auto; border-radius: 19px; background: var(--relief-paper); color: var(--relief-ink); box-shadow: 0 12px 35px #0004; }
+.relief-state-cover { height: 150px; position: relative; background: linear-gradient(145deg, #6d6a76, #282633); overflow: hidden; }
+.relief-state-cover img { width: 100%; height: 100%; object-fit: cover; }
+.relief-state-cover::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent, #0007); }
+.relief-state-cover span { position: absolute; bottom: 12px; left: 16px; font-size: 10px; color: white; z-index: 1; }
+.relief-state-close { position: absolute; z-index: 2; top: 10px; right: 10px; background: #252333b3; color: white; border-radius: 50%; width: 28px; height: 28px; display: grid; place-items: center; }
+.relief-state-content { padding: 20px; }
+.relief-state-content h2 { font-family: var(--font-display); font-size: 28px; line-height: 1.2; margin-top: 6px; }
+.relief-state-content p { font-size: 12px; line-height: 1.8; margin-top: 12px; color: #6b6259; }
+.relief-state-sites { border-top: 1px solid #342c251c; margin-top: 16px; }
+.relief-state-sites button { display: block; text-align: left; width: 100%; font-size: 12px; padding: 12px 0; border-bottom: 1px solid #342c2514; }
+.relief-state-sites button:hover { color: #a15436; }
+.relief-state-sites small { display: block; font-size: 9px; color: #8b8075; margin-top: 4px; }
+.relief-tooltip { position: absolute; z-index: 25; top: 72px; left: 22px; color: var(--relief-ink); background: var(--relief-paper); border-radius: 10px; padding: 9px 13px; pointer-events: none; font-family: var(--font-display); font-size: 15px; box-shadow: 0 4px 18px #0003; }
+@media (max-width: 640px) { .relief-stage { min-height: 560px; height: 72vh; } .relief-state-panel { top: auto; left: 10px; right: 10px; bottom: 65px; width: auto; max-height: 42%; } .relief-state-cover { display: none; } .relief-state-content { padding: 15px 18px; } .relief-state-close { position: sticky; float: right; margin: 10px; } .relief-hint { left: auto; right: 16px; transform: none; font-size: 8px; letter-spacing: .1em; } }

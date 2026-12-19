@@ -1,3 +1,8 @@
+# Reference-style 3D Atlas
+- [x] Replace the flat basemap with pastel extruded states over a dark grid, hover lift and synchronized selection zoom.
+- [x] Preserve all heritage/trail pins, story dialogs, check-ins and location controls; add regional exploration and a state panel.
+- [x] Verify geometry (12 map tests), real state click/lift, filters, pin story, mobile width, legacy links, zoom and fullscreen story access; final build OK. Rendering audit: 110 draw calls, no geometry warnings or budget issues. Device smoothness remains for the owner to check.
+
 # Unified Heritage Atlas
 - [x] Add a smooth 1.2-second camera approach on state clicks, synchronized with subtle elevation; respect reduced motion and cancel for map gestures.
 - [x] Verify 7 map tests and browser state-click interaction using a simulated Maps SDK: simultaneous zoom/lift, switching, return to overview, reduced motion and mobile width.
@@ -6,7 +11,7 @@
 - [x] Add subtle raised state outlines on selection, preserving Google Maps zoom, pan and attribution.
 - [x] Verify all heritage pins and trail-stop merging (3 tests), page filters, removed tabs/timeline, and mobile width; build OK.
 - [x] Complete independent review; refresh marker interactions when trail data arrives after the map loads.
-- [ ] Verify real Google Maps rendering after its browser-key address restriction permits the preview; Google currently returns RefererNotAllowedMapError.
+- [x] Superseded Google Maps rendering verification: the owner requested a standalone 3D relief map.
 
 # Multilingual corrections
 - [x] Sweep shared screens and prevent individual translation callers from clearing other pending text or repeating in-flight requests.

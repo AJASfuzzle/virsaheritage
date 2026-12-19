@@ -1,4 +1,3 @@
-/// <reference types="google.maps" />
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -13,9 +12,12 @@ import {
   ShieldCheck,
   Sparkles,
   X,
+  Plus, Minus, RotateCcw, Maximize,
 } from "lucide-react";
 import { toast } from "sonner";
-import { loadGoogleMaps } from "./loader";
+import { ReliefScene, type ReliefHandle } from "./ReliefScene";
+import { reliefStates, REGIONS, containsPoint, type Region } from "./relief-data";
+import "./relief.css";
 import { listAllSites } from "@/lib/atlas.functions";
 import { checkInAtSite, getMyState } from "@/lib/virsa.functions";
 import { useAuth } from "@/hooks/use-auth";
@@ -23,74 +25,9 @@ import { trails } from "@/lib/trails-data";
 import { unifiedAtlasPins } from "@/lib/atlas-pins";
 import { categoryStyles, heritageCategories, type HeritageCategory, type HeritageSite } from "@/lib/heritage-sites";
 import { HeritageSitePanel } from "@/components/site/HeritageAtlas";
-import { installStateRelief } from "./state-relief";
+
 
 type Site = Awaited<ReturnType<typeof listAllSites>>[number];
-
-const INDIA_CENTER = { lat: 22.6, lng: 80.3 };
-const INDIA_ZOOM = 5;
-
-// Soft, editorial Google Maps style tuned to the parchment / dark theme tokens.
-const MAP_STYLES_LIGHT: google.maps.MapTypeStyle[] = [
-  { elementType: "geometry", stylers: [{ color: "#f7eedb" }] },
-  { elementType: "labels.text.fill", stylers: [{ color: "#5b4633" }] },
-  { elementType: "labels.text.stroke", stylers: [{ color: "#fbf2e3" }] },
-  { featureType: "administrative.country", elementType: "geometry.stroke", stylers: [{ color: "#a33e25" }] },
-  { featureType: "administrative.province", elementType: "geometry.stroke", stylers: [{ color: "#c4a47a" }] },
-  { featureType: "road", elementType: "geometry", stylers: [{ color: "#efe0c4" }] },
-  { featureType: "road", elementType: "labels", stylers: [{ visibility: "off" }] },
-  { featureType: "poi", stylers: [{ visibility: "off" }] },
-  { featureType: "transit", stylers: [{ visibility: "off" }] },
-  { featureType: "water", elementType: "geometry", stylers: [{ color: "#bfd6cf" }] },
-  { featureType: "landscape.natural", elementType: "geometry", stylers: [{ color: "#ecddc0" }] },
-];
-
-const MAP_STYLES_DARK: google.maps.MapTypeStyle[] = [
-  { elementType: "geometry", stylers: [{ color: "#101522" }] },
-  { elementType: "labels.text.fill", stylers: [{ color: "#a7957d" }] },
-  { elementType: "labels.text.stroke", stylers: [{ color: "#0b0f1a" }] },
-  { featureType: "administrative.country", elementType: "geometry.stroke", stylers: [{ color: "#da9e3f" }] },
-  { featureType: "administrative.province", elementType: "geometry.stroke", stylers: [{ color: "#2a2f3d" }] },
-  { featureType: "road", elementType: "geometry", stylers: [{ color: "#161c2a" }] },
-  { featureType: "road", elementType: "labels", stylers: [{ visibility: "off" }] },
-  { featureType: "poi", stylers: [{ visibility: "off" }] },
-  { featureType: "transit", stylers: [{ visibility: "off" }] },
-  { featureType: "water", elementType: "geometry", stylers: [{ color: "#0a1622" }] },
-  { featureType: "landscape.natural", elementType: "geometry", stylers: [{ color: "#0f1422" }] },
-];
-
-const PIN_COLOR_BY_TRAIL: Record<string, string> = {
-  "chettinad-spice-trail": "#c2410c",
-  "brihadeeswarar-to-hampi": "#b45309",
-  "bhuj-craft-villages": "#a16207",
-  "kumaoni-festival-loop": "#7c2d12",
-  "living-roots-cloud-kingdoms": "#166534",
-  "five-rivers-heritage": "#b45309",
-  "heart-of-india-civilisations": "#a16207",
-};
-
-function pinSvg(color: string) {
-  // Custom heritage-themed pin (rendered as SVG data URL).
-  const svg = `<?xml version='1.0' encoding='UTF-8'?>
-<svg xmlns='http://www.w3.org/2000/svg' width='34' height='44' viewBox='0 0 34 44'>
-  <defs>
-    <filter id='s' x='-50%' y='-50%' width='200%' height='200%'>
-      <feDropShadow dx='0' dy='2' stdDeviation='2' flood-color='#000' flood-opacity='0.35'/>
-    </filter>
-  </defs>
-  <g filter='url(#s)'>
-    <path d='M17 1c-7.7 0-14 6.1-14 13.7 0 9.7 11.5 22.3 13.2 24.1.4.4 1.1.4 1.5 0C19.5 37 31 24.4 31 14.7 31 7.1 24.7 1 17 1z' fill='${color}' stroke='#fff' stroke-width='1.5'/>
-    <circle cx='17' cy='15' r='5.2' fill='#fff'/>
-  </g>
-</svg>`;
-  return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
-}
-
-const USER_PIN_SVG = `<?xml version='1.0' encoding='UTF-8'?>
-<svg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'>
-  <circle cx='14' cy='14' r='13' fill='#ef4444' fill-opacity='0.18'/>
-  <circle cx='14' cy='14' r='7' fill='#ef4444' stroke='#fff' stroke-width='2.5'/>
-</svg>`;
 
 type GeoConsent = "granted" | "denied" | "unset";
 
@@ -116,17 +53,16 @@ function writeConsent(value: GeoConsent) {
 }
 
 export function AtlasMap({ initialSiteId }: { initialSiteId?: string }) {
-  const mapHostRef = useRef<HTMLDivElement | null>(null);
-  const mapRef = useRef<google.maps.Map | null>(null);
-  const markersRef = useRef<Map<string, google.maps.Marker>>(new Map());
-  const userMarkerRef = useRef<google.maps.Marker | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const reliefApi = useRef<ReliefHandle | null>(null);
+  const [region, setRegion] = useState<Region>('All India');
+  const [hoveredState, setHoveredState] = useState<string | null>(null);
   const watchIdRef = useRef<number | null>(null);
 
   const [heritageSelected, setHeritageSelected] = useState<HeritageSite | null>(null);
   const [selectedState, setSelectedState] = useState<string | null>(null);
   const [activeCategory, setActiveCategory] = useState<HeritageCategory | null>(null);
   const [ready, setReady] = useState(false);
-  const [loadError, setLoadError] = useState<string | null>(null);
   const [selected, setSelected] = useState<Site | null>(null);
   const [userPos, setUserPos] = useState<{ lat: number; lng: number; accuracy: number } | null>(null);
   const [consent, setConsent] = useState<GeoConsent>(() => readConsent());
@@ -156,20 +92,21 @@ export function AtlasMap({ initialSiteId }: { initialSiteId?: string }) {
   );
 
   const pins = useMemo(() => unifiedAtlasPins(sites), [sites]);
-  const visiblePins = useMemo(() => pins.filter((pin) => !activeCategory || pin.heritage?.category === activeCategory), [pins, activeCategory]);
-
-  useEffect(() => {
-    if (!ready || !mapRef.current) return;
-    return installStateRelief(mapRef.current, setSelectedState);
-  }, [ready]);
+  const visiblePins = useMemo(() => pins.filter((pin) => (!activeCategory || pin.heritage?.category === activeCategory)
+    && (region === 'All India' || reliefStates.some(s => s.region === region && containsPoint(s.name, pin.lng, pin.lat)))), [pins, activeCategory, region]);
+  const statePins = useMemo(() => selectedState ? pins.filter(pin => containsPoint(selectedState, pin.lng, pin.lat)) : [], [pins, selectedState]);
+  const selectedStateData = reliefStates.find(s => s.name === selectedState);
+  const stateCover = statePins.find(pin => pin.heritage)?.heritage;
+  const openPin = (pin: typeof pins[number]) => {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    if (pin.trail) { setHeritageSelected(null); setSelected(pin.trail); }
+    else if (pin.heritage) { setSelected(null); setHeritageSelected(pin.heritage); }
+  };
 
   useEffect(() => {
     if (!ready || !initialSiteId) return;
-    const pin = pins.find((pin) => pin.id === initialSiteId || pin.trail?.id === initialSiteId);
-    if (!pin) return;
-    if (pin.trail) { setHeritageSelected(null); setSelected(pin.trail); }
-    else if (pin.heritage) { setSelected(null); setHeritageSelected(pin.heritage); }
-    mapRef.current?.panTo({ lat: pin.lat, lng: pin.lng });
+    const pin = pins.find(pin => pin.id === initialSiteId || pin.trail?.id === initialSiteId);
+    if (pin) { openPin(pin); reliefApi.current?.locate(pin.lat, pin.lng); }
   }, [ready, initialSiteId, pins]);
 
   const trailLookup = useMemo(() => {
@@ -177,100 +114,6 @@ export function AtlasMap({ initialSiteId }: { initialSiteId?: string }) {
     for (const t of trails) m.set(t.slug, { title: t.title, hero: t.hero });
     return m;
   }, []);
-
-  // --- Map bootstrap ---
-  useEffect(() => {
-    let cancelled = false;
-    loadGoogleMaps()
-      .then((g) => {
-        if (cancelled || !mapHostRef.current) return;
-        const isDark = !document.documentElement.classList.contains("light");
-        const map = new g.maps.Map(mapHostRef.current, {
-          center: INDIA_CENTER,
-          zoom: INDIA_ZOOM,
-          minZoom: 4,
-          maxZoom: 16,
-          isFractionalZoomEnabled: true,
-          clickableIcons: false,
-          disableDefaultUI: true,
-          zoomControl: true,
-          gestureHandling: "greedy",
-          backgroundColor: isDark ? "#0b0f1a" : "#fbf2e3",
-          styles: isDark ? MAP_STYLES_DARK : MAP_STYLES_LIGHT,
-          restriction: {
-            latLngBounds: { north: 38, south: 5, west: 65, east: 100 },
-            strictBounds: false,
-          },
-        });
-        mapRef.current = map;
-        setReady(true);
-      })
-      .catch((err: Error) => {
-        if (cancelled) return;
-        setLoadError(err.message);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  // --- Re-style when theme toggles ---
-  useEffect(() => {
-    if (!ready) return;
-    const obs = new MutationObserver(() => {
-      const isDark = !document.documentElement.classList.contains("light");
-      mapRef.current?.setOptions({
-        styles: isDark ? MAP_STYLES_DARK : MAP_STYLES_LIGHT,
-        backgroundColor: isDark ? "#0b0f1a" : "#fbf2e3",
-      });
-    });
-    obs.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
-    return () => obs.disconnect();
-  }, [ready]);
-
-  // --- Render site markers ---
-  useEffect(() => {
-    if (!ready || !mapRef.current || !window.google) return;
-    const g = window.google;
-    const map = mapRef.current;
-    const existing = markersRef.current;
-    const seen = new Set<string>();
-
-    for (const site of visiblePins) {
-      seen.add(site.id);
-      const color = site.heritage ? categoryStyles[site.heritage.category].color : PIN_COLOR_BY_TRAIL[site.trail?.trail_slug ?? ""] ?? "#b45309";
-      const visited = visitedIds.has(site.trail?.id ?? site.id);
-      const icon: google.maps.Icon = {
-        url: pinSvg(visited ? "#338d6b" : color),
-        scaledSize: new g.maps.Size(34, 44),
-        anchor: new g.maps.Point(17, 42),
-      };
-      const prev = existing.get(site.id);
-      const marker = prev ?? new g.maps.Marker({
-        position: { lat: site.lat, lng: site.lng },
-        map,
-        icon,
-        title: site.name,
-        optimized: true,
-      });
-      // Refresh captured pin data when trail stops arrive after the map loads.
-      marker.setIcon(icon);
-      g.maps.event.clearListeners(marker, "click");
-      marker.addListener("click", () => {
-        if (site.trail) { setHeritageSelected(null); setSelected(site.trail); }
-        else if (site.heritage) { setSelected(null); setHeritageSelected(site.heritage); }
-        map.panTo({ lat: site.lat, lng: site.lng });
-      });
-      existing.set(site.id, marker);
-    }
-    // Remove stale markers
-    for (const [id, marker] of existing) {
-      if (!seen.has(id)) {
-        marker.setMap(null);
-        existing.delete(id);
-      }
-    }
-  }, [ready, visiblePins, visitedIds]);
 
   // --- Geolocation watch ---
   useEffect(() => {
@@ -300,34 +143,6 @@ export function AtlasMap({ initialSiteId }: { initialSiteId?: string }) {
     };
   }, [consent]);
 
-  // --- Render user marker ---
-  useEffect(() => {
-    if (!ready || !mapRef.current || !window.google) return;
-    const g = window.google;
-    if (!userPos) {
-      userMarkerRef.current?.setMap(null);
-      userMarkerRef.current = null;
-      return;
-    }
-    const icon: google.maps.Icon = {
-      url: `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(USER_PIN_SVG)}`,
-      scaledSize: new g.maps.Size(28, 28),
-      anchor: new g.maps.Point(14, 14),
-    };
-    if (userMarkerRef.current) {
-      userMarkerRef.current.setPosition({ lat: userPos.lat, lng: userPos.lng });
-      userMarkerRef.current.setIcon(icon);
-    } else {
-      userMarkerRef.current = new g.maps.Marker({
-        position: { lat: userPos.lat, lng: userPos.lng },
-        map: mapRef.current,
-        icon,
-        zIndex: 999,
-        title: "You are here",
-      });
-    }
-  }, [ready, userPos]);
-
   const requestLocation = () => {
     if (!("geolocation" in navigator)) {
       toast.error("Your browser doesn't support location.");
@@ -342,11 +157,7 @@ export function AtlasMap({ initialSiteId }: { initialSiteId?: string }) {
     writeConsent("denied");
   };
 
-  const panToUser = () => {
-    if (!userPos || !mapRef.current) return;
-    mapRef.current.panTo({ lat: userPos.lat, lng: userPos.lng });
-    mapRef.current.setZoom(Math.max(mapRef.current.getZoom() ?? 5, 12));
-  };
+  const panToUser = () => { if (userPos) reliefApi.current?.locate(userPos.lat, userPos.lng); };
 
   const mutation = useMutation({
     mutationFn: ({ site, lat, lng, force }: { site: Site; lat: number; lng: number; force?: boolean }) =>
@@ -405,13 +216,13 @@ export function AtlasMap({ initialSiteId }: { initialSiteId?: string }) {
   };
 
   useEffect(() => {
-    if (!selected && !heritageSelected) return;
+    if (!selected && !heritageSelected && !selectedState) return;
     const close = (event: KeyboardEvent) => {
-      if (event.key === "Escape") { setSelected(null); setHeritageSelected(null); }
+      if (event.key === "Escape") { setSelected(null); setHeritageSelected(null); setSelectedState(null); }
     };
     window.addEventListener("keydown", close);
     return () => window.removeEventListener("keydown", close);
-  }, [selected, heritageSelected]);
+  }, [selected, heritageSelected, selectedState]);
 
   const selectedHeritage = selected ? pins.find((pin) => pin.trail?.id === selected.id)?.heritage : null;
   const selectedTrail = selected ? trailLookup.get(selected.trail_slug) : null;
@@ -419,43 +230,46 @@ export function AtlasMap({ initialSiteId }: { initialSiteId?: string }) {
   const isPending = selected ? pendingId === selected.id : false;
 
   return (
-    <div className="relative w-full">
-      <div className="mb-4 flex flex-wrap gap-2" aria-label="Heritage categories">
+    <div className="relief-atlas relative w-full">
+      <div className="mb-3 flex flex-wrap gap-2" aria-label="Regions">
+        {REGIONS.map(name => <button key={name} aria-pressed={region === name} onClick={() => { setRegion(name); setSelectedState(null); }} className={`rounded-full border border-border px-4 py-2 text-xs ${region === name ? 'bg-foreground text-background' : 'bg-card text-foreground'}`}>{name}</button>)}
+      </div>
+      <div className="mb-3 flex flex-wrap gap-2" aria-label="Heritage categories">
         <button onClick={() => setActiveCategory(null)} aria-pressed={!activeCategory} className={`rounded-full px-3.5 py-1.5 text-xs border border-border ${!activeCategory ? "bg-foreground text-background" : "bg-card text-foreground"}`}>All sites</button>
         {heritageCategories.map((category) => <button key={category} onClick={() => setActiveCategory(activeCategory === category ? null : category)} aria-pressed={activeCategory === category} className={`rounded-full px-3.5 py-1.5 text-xs border border-border ${activeCategory === category ? "bg-foreground text-background" : "bg-card text-foreground"}`}>{category}</button>)}
       </div>
-      <p className="mb-3 text-xs text-muted-foreground" role="status">{visiblePins.length} sites{selectedState ? ` · ${selectedState} raised` : " · Tap a state to zoom in and lift it"}</p>
-      {/* Map host */}
-      <div className="relative w-full overflow-hidden rounded-3xl ring-1 ring-[var(--glass-border)] bg-card shadow-[var(--shadow-soft)]">
-        <div
-          ref={mapHostRef}
-          className="h-[68vh] min-h-[520px] w-full"
-          aria-label="Heritage Atlas map of India"
-          role="region"
-        />
-
-        {/* Loading veil */}
-        {!ready && !loadError && (
-          <div className="absolute inset-0 grid place-items-center bg-background/70 backdrop-blur-sm">
-            <div className="flex items-center gap-3 text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" />
-              <span className="text-sm">Loading the Atlas…</span>
-            </div>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[11px] text-muted-foreground" role="status">28 states · 8 union territories · {visiblePins.length} heritage sites · {selectedState ? `${selectedState} raised` : 'Drag to orbit, scroll to zoom, right-drag to pan'}</p>
+        <details className="relative text-xs z-40"><summary className="cursor-pointer text-muted-foreground">Choose a state</summary>
+          <div className="absolute right-0 top-7 w-64 max-h-72 overflow-auto rounded-xl border border-border bg-card p-2 shadow-xl">
+            {reliefStates.filter(s => region === 'All India' || region === s.region).map(s => <button key={s.name} className="block w-full rounded-lg px-3 py-2 text-left hover:bg-accent/20" onClick={e => { setSelectedState(s.name); e.currentTarget.closest('details')?.removeAttribute('open'); }}>{s.name}</button>)}
           </div>
-        )}
-
-        {/* Error state */}
-        {loadError && (
-          <div className="absolute inset-0 grid place-items-center bg-background/80 backdrop-blur-sm p-6 text-center">
-            <div className="max-w-sm">
-              <Compass className="mx-auto h-6 w-6 text-muted-foreground" />
-              <p className="mt-3 text-sm text-foreground/85">
-                The map couldn't load. Please refresh and try again.
-              </p>
-              <p className="mt-2 text-xs text-muted-foreground">{loadError}</p>
-            </div>
+        </details>
+      </div>
+      <div ref={stageRef} className="relief-stage" role="region" aria-label="Heritage Atlas map of India">
+        <ReliefScene selected={selectedState} hovered={hoveredState} region={region} pins={visiblePins} onSelect={setSelectedState} onHover={setHoveredState} onPin={openPin} onReady={() => setReady(true)} api={reliefApi} userPos={userPos} visitedIds={visitedIds} />
+        <div className="relief-brand"><Compass size={30} strokeWidth={0.8} /><div><em>Bhārat</em><small>8°4′N – 37°6′N · 68°7′E – 97°25′E</small></div></div>
+        {hoveredState && hoveredState !== selectedState && <div className="relief-tooltip">{hoveredState}</div>}
+        <div className="relief-tools">
+          <button aria-label="Zoom in" onClick={() => reliefApi.current?.zoom(0.8)}><Plus size={15} /></button>
+          <button aria-label="Zoom out" onClick={() => reliefApi.current?.zoom(1.25)}><Minus size={15} /></button>
+          <button aria-label="Fullscreen map" onClick={() => { if (document.fullscreenElement) void document.exitFullscreen(); else void stageRef.current?.requestFullscreen(); }}><Maximize size={14} /></button>
+          <button aria-label="Reset map" onClick={() => { setSelectedState(null); setRegion('All India'); reliefApi.current?.reset(); }}><RotateCcw size={14} /></button>
+        </div>
+        {!selectedState && <div className="relief-hint">Select a state to begin</div>}
+        {selectedStateData && <section className="relief-state-panel" aria-label={`${selectedState} heritage`}>
+          <button className="relief-state-close" aria-label="Close state details" onClick={() => setSelectedState(null)}><X size={15} /></button>
+          <div className="relief-state-cover">{stateCover && <img src={stateCover.imageUrl} alt={stateCover.name} width={580} height={300} />}<span>{stateCover?.name ?? 'Living heritage of India'}</span></div>
+          <div className="relief-state-content">
+            <div className="text-[9px] uppercase tracking-[0.2em] text-terracotta">{['Delhi','Chandigarh','Ladakh','Jammu and Kashmir','Puducherry','Lakshadweep','Andaman and Nicobar Islands','Dadra and Nagar Haveli and Daman and Diu'].includes(selectedStateData.name) ? 'Union territory' : 'State'} · {selectedStateData.region}</div>
+            <h2>{selectedState}</h2>
+            <p>{stateCover?.shortDescription ?? 'Explore the heritage sites and living traditions documented on VIRSA.'}</p>
+            <p>{statePins.length} documented sites & trail stops</p>
+            <div className="relief-state-sites">{statePins.map(pin => <button key={pin.id} onClick={() => openPin(pin)}>{pin.name}<small>{pin.heritage?.category ?? 'Heritage trail'} ↗</small></button>)}</div>
+            {!statePins.length && <p>No sites have been documented here yet. Explore a neighbouring state.</p>}
           </div>
-        )}
+        </section>}
+        {!ready && <div className="absolute inset-0 grid place-items-center bg-background/70"><span className="inline-flex gap-3 text-sm"><Loader2 className="h-4 w-4 animate-spin" /> Loading the Atlas…</span></div>}
 
         {/* Geolocation consent card */}
         {ready && consent === "unset" && (
@@ -514,22 +328,6 @@ export function AtlasMap({ initialSiteId }: { initialSiteId?: string }) {
           </button>
         )}
 
-        {/* Legend */}
-        {ready && (
-          <div className="pointer-events-none absolute left-4 top-4 hidden sm:flex flex-col gap-1.5 rounded-2xl glass ring-1 ring-[var(--glass-border)] px-3 py-2.5 text-[11px] text-foreground/85">
-            <div className="font-medium uppercase tracking-[0.18em] text-muted-foreground">Trails</div>
-            {Object.entries(PIN_COLOR_BY_TRAIL).map(([slug, color]) => (
-              <div key={slug} className="flex items-center gap-2">
-                <span className="h-2.5 w-2.5 rounded-full ring-1 ring-white/40" style={{ background: color }} />
-                <span>{trailLookup.get(slug)?.title ?? slug}</span>
-              </div>
-            ))}
-            <div className="mt-1 flex items-center gap-2">
-              <span className="h-2.5 w-2.5 rounded-full bg-jade ring-1 ring-white/40" />
-              <span>Visited</span>
-            </div>
-          </div>
-        )}
       </div>
 
       <p className="mt-3 text-[10px] text-muted-foreground">State outlines: <a href="https://github.com/RajShukla1/india-geojson" target="_blank" rel="noreferrer" className="underline">India GeoJSON</a> · CC BY 4.0 · simplified for display.</p>

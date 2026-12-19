@@ -7,3 +7,5 @@
 - Keep Google Translation as the primary service with a streamed Lovable AI fallback for unsupported languages or unavailable quota; enforce each language's script server-side.
 - VIRSA Cam device calls hit the TanStack server route /api/public/virsa-cam (x-device-key checked); page actions use server functions in virsa-cam.functions.ts, because this stack forbids Supabase Edge Functions.
 - VIRSA Cam is owner-only: camera_devices pairs the device to one user; RLS on camera_status/requests/captures/messages scopes to owner/user_id; uploads inherit the user of the request they fulfil; live view is opt-in (preview_until heartbeat); preview frames are never stored, only relayed over a private broadcast topic cam-preview-<device id> (owner-only realtime policy); ?mode=preview doubles as the poll; speech plays server-generated audio through one persistent audio element.
+
+- The Atlas relief renderer uses Three.js and React Three Fiber with the `3d-game` skill; read that skill before rendering or performance changes. Why: the reference requires real extruded state shapes, orbit controls and synchronized camera/elevation motion.
