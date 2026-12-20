@@ -19,11 +19,13 @@ export const listTrailSites = createServerFn({ method: "GET" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: rows, error } = await supabaseAdmin
       .from("heritage_sites")
-      .select("id, trail_slug, stop_index, name, place, lat, lng, radius_m, coin_reward")
+      .select("id, trail_slug, stop_index, name, place, coin_reward")
       .eq("trail_slug", data.trailSlug)
       .order("stop_index", { ascending: true });
     if (error) throw new Error(error.message);
-    return rows ?? [];
+    const safeSites = (rows ?? []).map(({ coin_reward: _privateReward, ...site }) => site);
+    const totalCoinsAvailable = (rows ?? []).reduce((total, site) => total + site.coin_reward, 0) + 100;
+    return { sites: safeSites, totalCoinsAvailable };
   });
 
 // ===== Public: list all rewards =====
@@ -66,13 +68,12 @@ export const getMyState = createServerFn({ method: "GET" })
 // ===== Authed: check in at a site =====
 export const checkInAtSite = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { siteId: string; lat: number; lng: number; force?: boolean }) =>
+  .inputValidator((input: { siteId: string; lat: number; lng: number }) =>
     z
       .object({
         siteId: z.string().uuid(),
         lat: z.number().min(-90).max(90),
         lng: z.number().min(-180).max(180),
-        force: z.boolean().optional(),
       })
       .parse(input)
   )
@@ -82,7 +83,7 @@ export const checkInAtSite = createServerFn({ method: "POST" })
       _site_id: data.siteId,
       _lat: data.lat,
       _lng: data.lng,
-      _force: data.force ?? false,
+      _force: false,
     });
     if (error) throw new Error(error.message);
     return result as {

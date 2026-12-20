@@ -92,6 +92,20 @@
       "when": 1797752062702,
       "tag": "0012_restrict_profile_and_checkin_access",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797752242352,
+      "tag": "0013_create_anonymous_echo_archive",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797752301624,
+      "tag": "0014_protect_anonymous_echo_media",
+      "breakpoints": true
     }
   ]
 }

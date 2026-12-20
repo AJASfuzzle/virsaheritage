@@ -36,6 +36,94 @@ export type Database = {
         }
         Relationships: []
       }
+      anonymous_echo_media: {
+        Row: {
+          media_index: number
+          media_type: string
+          object_path: string
+          post_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          media_index: number
+          media_type: string
+          object_path: string
+          post_id: string
+        }
+        Update: {
+          media_index?: number
+          media_type?: string
+          object_path?: string
+          post_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "anonymous_echo_media_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "anonymous_echoes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      anonymous_echoes: {
+        Row: {
+          caption: string | null
+          category: string | null
+          comments_count: number
+          created_at: string
+          id: string
+          likes_count: number
+          location: string | null
+          media: NonNullable<Json>
+          media_type: string
+          saves_count: number
+          state: string | null
+          story: string | null
+          submitted_to_library: boolean
+          submitted_to_library_at: string | null
+          tags: string[]
+          title: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          caption?: string | null
+          category?: string | null
+          comments_count?: number
+          created_at?: string
+          id: string
+          likes_count?: number
+          location?: string | null
+          media?: NonNullable<Json>
+          media_type?: string
+          saves_count?: number
+          state?: string | null
+          story?: string | null
+          submitted_to_library?: boolean
+          submitted_to_library_at?: string | null
+          tags?: string[]
+          title?: string | null
+        }
+        Update: {
+          caption?: string | null
+          category?: string | null
+          comments_count?: number
+          created_at?: string
+          id?: string
+          likes_count?: number
+          location?: string | null
+          media?: NonNullable<Json>
+          media_type?: string
+          saves_count?: number
+          state?: string | null
+          story?: string | null
+          submitted_to_library?: boolean
+          submitted_to_library_at?: string | null
+          tags?: string[]
+          title?: string | null
+        }
+        Relationships: []
+      }
       camera_devices: {
         Row: {
           device_key_hash: string
@@ -720,7 +808,31 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      echo_published_feed: {
+        Row: {
+          author_id: string | null
+          caption: string | null
+          category: string | null
+          comments_count: number | null
+          created_at: string | null
+          id: string | null
+          likes_count: number | null
+          location: string | null
+          media: Json | null
+          media_type: string | null
+          saves_count: number | null
+          state: string | null
+          status: string | null
+          story: string | null
+          submitted_to_library: boolean | null
+          submitted_to_library_at: string | null
+          tags: string[] | null
+          title: string | null
+          updated_at: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
     }
     Functions: {
       checkin_at_site: {

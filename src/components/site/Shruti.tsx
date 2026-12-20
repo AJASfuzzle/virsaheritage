@@ -53,9 +53,7 @@ function useVoice() {
         setLoading(id);
         const res = await synth({
           data: {
-            text: clip.text,
-            voiceId: lang.voiceId,
-            instructions: clip.instructions,
+            languageName: lang.name,
           },
         });
         src = res.audio;

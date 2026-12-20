@@ -7,7 +7,31 @@ function authorized(request: Request) {
   return !!expected && request.headers.get("x-device-key") === expected;
 }
 
-let latestFrame: { jpeg: string; t: number } | null = null;
+async function readBodyAtMost(request: Request, maxBytes: number): Promise<Uint8Array | null> {
+  const length = Number(request.headers.get("content-length"));
+  if (Number.isFinite(length) && length > maxBytes) return null;
+  const reader = request.body?.getReader();
+  if (!reader) return null;
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return bytes;
+}
 
 // Shared by poll and preview: heartbeat, live-view flag and claim of a pending capture request
 async function pollState() {
@@ -42,26 +66,29 @@ export const Route = createFileRoute("/api/public/virsa-cam")({
         if (!authorized(request)) return json({ error: "Unauthorized" }, 401);
         const url = new URL(request.url);
         if (url.searchParams.get("mode") === "preview") {
-          // Frames are never stored in the database: relayed to the owner over a private broadcast, latest kept in memory.
-          const frame = new Uint8Array(await request.arrayBuffer());
           const state = await pollState();
-          if (!frame.length || frame.length > 300_000) return json({ capture: state.capture, preview: state.preview, error: "Send a small JPEG under 300 KB" }, 400);
-          if (!state.preview) { latestFrame = null; return json({ capture: state.capture, preview: false }); }
+          const frame = await readBodyAtMost(request, 300_000);
+          if (!frame?.length) return json({ capture: state.capture, preview: state.preview, error: "Send a small JPEG under 300 KB" }, 413);
+          const { isJpegPayload } = await import("@/lib/virsa-cam.server");
+          if (!isJpegPayload(frame)) return json({ capture: state.capture, preview: state.preview, error: "Camera preview must be a JPEG image" }, 415);
+          if (!state.preview) return json({ capture: state.capture, preview: false });
           let bin = "";
           for (let i = 0; i < frame.length; i += 0x8000) bin += String.fromCharCode(...frame.subarray(i, i + 0x8000));
-          latestFrame = { jpeg: btoa(bin), t: Date.now() };
+          const payload = { jpeg: btoa(bin), t: Date.now() };
           if (state.deviceId) {
             await fetch(`${process.env.SUPABASE_URL}/realtime/v1/api/broadcast`, {
               method: "POST",
               headers: { "Content-Type": "application/json", apikey: process.env.SUPABASE_SERVICE_ROLE_KEY!, Authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}` },
-              body: JSON.stringify({ messages: [{ topic: `cam-preview-${state.deviceId}`, event: "frame", payload: latestFrame, private: true }] }),
+              body: JSON.stringify({ messages: [{ topic: `cam-preview-${state.deviceId}`, event: "frame", payload, private: true }] }),
             }).then(async (r) => { if (!r.ok) console.error("[virsa-cam] broadcast", r.status, (await r.text()).slice(0, 200)); }).catch((e) => console.error("[virsa-cam] broadcast", e));
           }
           return json({ capture: state.capture, preview: state.preview });
         }
         if (url.searchParams.get("mode") !== "upload") return json({ error: "Unknown mode" }, 400);
-        const bytes = new Uint8Array(await request.arrayBuffer());
-        if (!bytes.length || bytes.length > 10_000_000) return json({ error: "Send a JPEG under 10 MB" }, 400);
+        const bytes = await readBodyAtMost(request, 10_000_000);
+        if (!bytes?.length) return json({ error: "Send a JPEG under 10 MB" }, 413);
+        const { isJpegPayload } = await import("@/lib/virsa-cam.server");
+        if (!isJpegPayload(bytes)) return json({ error: "Camera captures must be JPEG images." }, 415);
         try {
           const { identifyAndSave } = await import("@/lib/virsa-cam.server");
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { createPost } from "@/lib/echoes.functions";
+import { checkEchoUpload } from "@/lib/echoes-media";
 
 const CATEGORIES = [
   "Festivals", "Cuisine", "Crafts", "Music", "Dance", "Architecture",
@@ -55,9 +56,16 @@ export function Composer({ onPosted }: { onPosted?: (id: string) => void }) {
   const pick = (list: FileList | null) => {
     if (!list) return;
     const picked: PickedMedia[] = [];
-    for (const f of Array.from(list).slice(0, 10 - files.length)) {
-      const type: "image" | "video" = f.type.startsWith("video/") ? "video" : "image";
-      picked.push({ file: f, preview: URL.createObjectURL(f), type });
+    for (const f of Array.from(list)) {
+      if (files.length + picked.length >= 10) break;
+      const checked = checkEchoUpload(f.type, f.size);
+      if (!checked.ok) {
+        toast.error(checked.reason === "too_large"
+          ? "Images must be 8 MB or less; videos must be 20 MB or less."
+          : "Choose a JPEG, PNG, WebP, MP4 or WebM file.");
+        continue;
+      }
+      picked.push({ file: f, preview: URL.createObjectURL(f), type: checked.kind });
     }
     setFiles((prev) => [...prev, ...picked].slice(0, 10));
   };
@@ -75,35 +83,43 @@ export function Composer({ onPosted }: { onPosted?: (id: string) => void }) {
       // Upload files to bucket
       setUploading(true);
       const uploaded: Array<{ path: string; type: "image" | "video" }> = [];
-      for (const f of files) {
-        const ext = f.file.name.split(".").pop() || (f.type === "video" ? "mp4" : "jpg");
-        const path = `${user.id}/${crypto.randomUUID()}.${ext}`;
-        const { error } = await supabase.storage.from("echoes-media").upload(path, f.file, {
-          cacheControl: "3600",
-          upsert: false,
-          contentType: f.file.type,
-        });
-        if (error) throw error;
-        uploaded.push({ path, type: f.type });
-      }
-      setUploading(false);
+      try {
+        for (const f of files) {
+          const checked = checkEchoUpload(f.file.type, f.file.size);
+          if (!checked.ok) throw new Error("One of the selected files is no longer valid.");
+          const path = `${user.id}/${crypto.randomUUID()}.${checked.extension}`;
+          const { error } = await supabase.storage.from("echoes-media").upload(path, f.file, {
+            cacheControl: "3600",
+            upsert: false,
+            contentType: f.file.type,
+          });
+          if (error) throw error;
+          uploaded.push({ path, type: checked.kind });
+        }
+        setUploading(false);
 
-      const tags = tagsInput.split(/[,\s]+/).map((t) => t.replace(/^#/, "").trim()).filter(Boolean).slice(0, 15);
-      const res = await create({
-        data: {
-          title: title.trim() || undefined,
-          caption: caption.trim() || undefined,
-          story: story.trim() || undefined,
-          media: uploaded,
-          category: category || undefined,
-          state: state || undefined,
-          location: location.trim() || undefined,
-          tags,
-          submitToLibrary: submitToLib,
-          status: nextStatus.current,
-        },
-      });
-      return res;
+        const tags = tagsInput.split(/[,\s]+/).map((t) => t.replace(/^#/, "").trim()).filter(Boolean).slice(0, 15);
+        return await create({
+          data: {
+            title: title.trim() || undefined,
+            caption: caption.trim() || undefined,
+            story: story.trim() || undefined,
+            media: uploaded,
+            category: category || undefined,
+            state: state || undefined,
+            location: location.trim() || undefined,
+            tags,
+            submitToLibrary: submitToLib,
+            status: nextStatus.current,
+          },
+        });
+      } catch (error) {
+        setUploading(false);
+        if (uploaded.length) {
+          await supabase.storage.from("echoes-media").remove(uploaded.map((item) => item.path));
+        }
+        throw error;
+      }
     },
     onSuccess: (res: any) => {
       toast.success(nextStatus.current === "draft" ? "Draft saved" : "Echo published");
@@ -148,8 +164,8 @@ export function Composer({ onPosted }: { onPosted?: (id: string) => void }) {
           <label className="block cursor-pointer rounded-2xl border border-dashed border-white/15 bg-background/40 p-10 text-center hover:bg-background/60">
             <Upload className="mx-auto h-7 w-7 text-primary" />
             <div className="mt-2 text-sm">Drag photos or videos here, or click to choose</div>
-            <div className="text-xs text-muted-foreground">Up to 10 items · images and short videos</div>
-            <input ref={inputRef} type="file" accept="image/*,video/*" multiple className="hidden" onChange={(e) => pick(e.target.files)} />
+            <div className="text-xs text-muted-foreground">Up to 10 items · images up to 8 MB · videos up to 20 MB</div>
+            <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" multiple className="hidden" onChange={(e) => pick(e.target.files)} />
           </label>
         ) : (
           <>
@@ -181,7 +197,7 @@ export function Composer({ onPosted }: { onPosted?: (id: string) => void }) {
                 </button>
               )}
             </div>
-            <input ref={inputRef} type="file" accept="image/*,video/*" multiple className="hidden" onChange={(e) => pick(e.target.files)} />
+            <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" multiple className="hidden" onChange={(e) => pick(e.target.files)} />
           </>
         )}
       </div>

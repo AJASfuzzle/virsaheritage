@@ -14,6 +14,10 @@ const identifySchema = z.object({
 });
 export type Identification = z.infer<typeof identifySchema>;
 
+export function isJpegPayload(bytes: Uint8Array): boolean {
+  return bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+}
+
 async function admin() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   return supabaseAdmin;
@@ -74,6 +78,7 @@ export async function pairDevice(userId: string, code: string) {
 }
 
 export async function identifyAndSave(bytes: Uint8Array, mime: string, lang = "en", userId: string | null = null) {
+  if (mime !== "image/jpeg" || !isJpegPayload(bytes)) throw new Error("Camera captures must be JPEG images.");
   const sb = await admin();
   const path = `${userId ?? "unowned"}/${Date.now()}-${crypto.randomUUID()}.jpg`;
   // Upload in parallel with identification so the result arrives sooner

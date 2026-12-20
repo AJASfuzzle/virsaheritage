@@ -7,16 +7,21 @@ const DEFAULT_VOICE_ID = "EXAVITQu4vr4xnSDxMaL";
 export const synthesizePhrase = createServerFn({ method: "POST" })
   .inputValidator((data) =>
     z.object({
-      text: z.string().min(1).max(400),
-      instructions: z.string().max(400).optional(),
-      voiceId: z.string().optional(),
+      languageName: z.string().trim().min(1).max(80),
     }).parse(data)
   )
   .handler(async ({ data }) => {
+    const [{ languages }, { trustedKitabPhrase }] = await Promise.all([
+      import("@/lib/kitab-languages"),
+      import("@/lib/tts-phrase"),
+    ]);
+    const phrase = trustedKitabPhrase(data.languageName, languages);
+    if (!phrase) throw new Error("This language does not have a recorded phrase yet.");
+
     const apiKey = process.env.ELEVENLABS_API_KEY;
     if (!apiKey) throw new Error("ELEVENLABS_API_KEY missing - connect ElevenLabs.");
 
-    const voiceId = data.voiceId ?? DEFAULT_VOICE_ID;
+    const voiceId = phrase.voiceId || DEFAULT_VOICE_ID;
 
     const res = await fetch(
       `https://api.elevenlabs.io/v1/text-to-speech/${voiceId}?output_format=mp3_44100_128`,
@@ -27,7 +32,7 @@ export const synthesizePhrase = createServerFn({ method: "POST" })
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          text: data.text,
+          text: phrase.text,
           model_id: "eleven_multilingual_v2",
           // Tuned for a human, lived-in delivery - low stability lets the
           // voice breathe and inflect, high similarity keeps it anchored
@@ -45,8 +50,8 @@ export const synthesizePhrase = createServerFn({ method: "POST" })
     );
 
     if (!res.ok) {
-      const msg = await res.text().catch(() => "");
-      throw new Error(`ElevenLabs TTS failed: ${res.status} ${msg}`);
+      console.error("[Kitab speech] provider returned", res.status);
+      throw new Error("Audio is unavailable right now. Please try again.");
     }
 
     const buf = await res.arrayBuffer();

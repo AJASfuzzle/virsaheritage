@@ -42,10 +42,6 @@ type Site = {
   stop_index: number;
   name: string;
   place: string;
-  lat: number;
-  lng: number;
-  radius_m: number;
-  coin_reward: number;
 };
 
 function TrailDetail() {
@@ -57,10 +53,11 @@ function TrailDetail() {
   const checkIn = useServerFn(checkInAtSite);
   const qc = useQueryClient();
 
-  const { data: sites = [] } = useQuery({
+  const { data: siteData } = useQuery({
     queryKey: ["sites", trail.slug],
     queryFn: () => fetchSites({ data: { trailSlug: trail.slug } }),
   });
+  const sites = (siteData?.sites ?? []) as Site[];
   const { data: state } = useQuery({
     queryKey: ["my-state"],
     queryFn: () => fetchState(),
@@ -71,14 +68,14 @@ function TrailDetail() {
   const doneCount = checkedIds.size;
   const totalCount = sites.length;
   const pct = totalCount ? Math.round((doneCount / totalCount) * 100) : 0;
-  const totalCoinsAvailable = sites.reduce((s, x) => s + x.coin_reward, 0) + 100;
+  const totalCoinsAvailable = siteData?.totalCoinsAvailable ?? 100;
 
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [celebration, setCelebration] = useState<{ name: string; earned: number; trailComplete: boolean } | null>(null);
 
   const mutation = useMutation({
-    mutationFn: ({ site, lat, lng, force }: { site: Site; lat: number; lng: number; force?: boolean }) =>
-      checkIn({ data: { siteId: site.id, lat, lng, force } }),
+    mutationFn: ({ site, lat, lng }: { site: Site; lat: number; lng: number }) =>
+      checkIn({ data: { siteId: site.id, lat, lng } }),
     onSuccess: (res, vars) => {
       setPendingId(null);
       if (!res.ok) {
@@ -100,23 +97,19 @@ function TrailDetail() {
     },
   });
 
-  function attemptCheckIn(site: Site, force: boolean) {
+  function attemptCheckIn(site: Site) {
     if (!user) {
       toast.info("Sign in to check in and earn Virsa Coins.");
       return;
     }
     setPendingId(site.id);
-    if (force) {
-      mutation.mutate({ site, lat: site.lat, lng: site.lng, force: true });
-      return;
-    }
     if (!("geolocation" in navigator)) {
       toast.error("Geolocation not supported in this browser.");
       setPendingId(null);
       return;
     }
     navigator.geolocation.getCurrentPosition(
-      (pos) => mutation.mutate({ site, lat: pos.coords.latitude, lng: pos.coords.longitude, force: false }),
+      (pos) => mutation.mutate({ site, lat: pos.coords.latitude, lng: pos.coords.longitude }),
       (err) => {
         toast.error(err.message || "Couldn't get your location");
         setPendingId(null);
@@ -286,10 +279,6 @@ function TrailDetail() {
 
                       {site && (
                         <div className="mt-4 flex items-center justify-between gap-3 flex-wrap">
-                          <div className="inline-flex items-center gap-3 text-xs text-muted-foreground">
-                            <span className="inline-flex items-center gap-1 text-primary"><Coins className="h-3 w-3" />{site.coin_reward}</span>
-                            <span>radius {site.radius_m}m</span>
-                          </div>
                           {checked ? (
                             <span className="inline-flex items-center gap-1.5 rounded-full bg-jade/15 text-jade ring-1 ring-jade/30 px-3 py-1 text-xs font-medium">
                               <CheckCircle2 className="h-3.5 w-3.5" /> Visited
@@ -297,23 +286,13 @@ function TrailDetail() {
                           ) : (
                             <div className="flex items-center gap-2">
                               <button
-                                onClick={() => attemptCheckIn(site, false)}
+                                onClick={() => attemptCheckIn(site)}
                                 disabled={isPending || !user}
                                 className="btn-glossy inline-flex items-center gap-1.5 rounded-full gradient-ember px-3 py-1.5 text-xs font-semibold text-primary-foreground shadow-[0_8px_22px_-8px_oklch(0.72_0.18_55/0.7)] disabled:opacity-50"
                               >
                                 {isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Navigation className="h-3.5 w-3.5" />}
                                 Check in here
                               </button>
-                              {user && import.meta.env.DEV && (
-                                <button
-                                  onClick={() => attemptCheckIn(site, true)}
-                                  disabled={isPending}
-                                  title="Demo check-in (dev only) - bypasses geolocation"
-                                  className="rounded-full bg-white/5 text-foreground/60 hover:text-foreground px-2.5 py-1.5 text-[11px] ring-1 ring-white/10 transition"
-                                >
-                                  Demo
-                                </button>
-                              )}
                             </div>
                           )}
                         </div>
