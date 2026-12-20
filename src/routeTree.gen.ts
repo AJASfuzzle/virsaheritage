@@ -32,6 +32,7 @@ import { Route as EchoesIndexRouteImport } from './routes/echoes.index'
 import { Route as EchoesPostIdRouteImport } from './routes/echoes.$postId'
 import { Route as TrailsIndexRouteImport } from './routes/trails.index'
 import { Route as TrailsSlugRouteImport } from './routes/trails.$slug'
+import { Route as TrailsPlanRouteImport } from './routes/trails.plan'
 import { Route as AuthenticatedEchoesDashboardRouteImport } from './routes/_authenticated/echoes.dashboard'
 import { Route as AuthenticatedEchoesNewRouteImport } from './routes/_authenticated/echoes.new'
 import { Route as AuthenticatedEchoesProfileRouteImport } from './routes/_authenticated/echoes.profile'
@@ -40,6 +41,7 @@ import { Route as AuthenticatedEchoesSettingsRouteImport } from './routes/_authe
 import { Route as ApiPublicVirsaCamRouteImport } from './routes/api/public/virsa-cam'
 import { Route as EchoesAuthorAuthorIdRouteImport } from './routes/echoes.author.$authorId'
 import { Route as EchoesProfileUserIdRouteImport } from './routes/echoes.profile.$userId'
+import { Route as TrailsMyIdRouteImport } from './routes/trails.my.$id'
 import { Route as AuthenticatedEchoesEditPostIdRouteImport } from './routes/_authenticated/echoes.edit.$postId'
 
 const IndexRoute = IndexRouteImport.update({
@@ -156,6 +158,11 @@ const TrailsSlugRoute = TrailsSlugRouteImport.update({
   path: '/$slug',
   getParentRoute: () => TrailsRoute,
 } as any)
+const TrailsPlanRoute = TrailsPlanRouteImport.update({
+  id: '/plan',
+  path: '/plan',
+  getParentRoute: () => TrailsRoute,
+} as any)
 const AuthenticatedEchoesDashboardRoute =
   AuthenticatedEchoesDashboardRouteImport.update({
     id: '/echoes/dashboard',
@@ -200,6 +207,11 @@ const EchoesProfileUserIdRoute = EchoesProfileUserIdRouteImport.update({
   path: '/profile/$userId',
   getParentRoute: () => EchoesRoute,
 } as any)
+const TrailsMyIdRoute = TrailsMyIdRouteImport.update({
+  id: '/my/$id',
+  path: '/my/$id',
+  getParentRoute: () => TrailsRoute,
+} as any)
 const AuthenticatedEchoesEditPostIdRoute =
   AuthenticatedEchoesEditPostIdRouteImport.update({
     id: '/echoes/edit/$postId',
@@ -228,6 +240,7 @@ export interface FileRoutesByFullPath {
   '/api/virsa-cam-ask': typeof ApiVirsaCamAskRoute
   '/echoes/$postId': typeof EchoesPostIdRoute
   '/trails/$slug': typeof TrailsSlugRoute
+  '/trails/plan': typeof TrailsPlanRoute
   '/echoes/': typeof EchoesIndexRoute
   '/trails/': typeof TrailsIndexRoute
   '/echoes/dashboard': typeof AuthenticatedEchoesDashboardRoute
@@ -238,6 +251,7 @@ export interface FileRoutesByFullPath {
   '/api/public/virsa-cam': typeof ApiPublicVirsaCamRoute
   '/echoes/author/$authorId': typeof EchoesAuthorAuthorIdRoute
   '/echoes/profile/$userId': typeof EchoesProfileUserIdRoute
+  '/trails/my/$id': typeof TrailsMyIdRoute
   '/echoes/edit/$postId': typeof AuthenticatedEchoesEditPostIdRoute
 }
 export interface FileRoutesByTo {
@@ -259,6 +273,7 @@ export interface FileRoutesByTo {
   '/api/virsa-cam-ask': typeof ApiVirsaCamAskRoute
   '/echoes/$postId': typeof EchoesPostIdRoute
   '/trails/$slug': typeof TrailsSlugRoute
+  '/trails/plan': typeof TrailsPlanRoute
   '/echoes': typeof EchoesIndexRoute
   '/trails': typeof TrailsIndexRoute
   '/echoes/dashboard': typeof AuthenticatedEchoesDashboardRoute
@@ -269,6 +284,7 @@ export interface FileRoutesByTo {
   '/api/public/virsa-cam': typeof ApiPublicVirsaCamRoute
   '/echoes/author/$authorId': typeof EchoesAuthorAuthorIdRoute
   '/echoes/profile/$userId': typeof EchoesProfileUserIdRoute
+  '/trails/my/$id': typeof TrailsMyIdRoute
   '/echoes/edit/$postId': typeof AuthenticatedEchoesEditPostIdRoute
 }
 export interface FileRoutesById {
@@ -294,6 +310,7 @@ export interface FileRoutesById {
   '/api/virsa-cam-ask': typeof ApiVirsaCamAskRoute
   '/echoes/$postId': typeof EchoesPostIdRoute
   '/trails/$slug': typeof TrailsSlugRoute
+  '/trails/plan': typeof TrailsPlanRoute
   '/echoes/': typeof EchoesIndexRoute
   '/trails/': typeof TrailsIndexRoute
   '/_authenticated/echoes/dashboard': typeof AuthenticatedEchoesDashboardRoute
@@ -304,6 +321,7 @@ export interface FileRoutesById {
   '/api/public/virsa-cam': typeof ApiPublicVirsaCamRoute
   '/echoes/author/$authorId': typeof EchoesAuthorAuthorIdRoute
   '/echoes/profile/$userId': typeof EchoesProfileUserIdRoute
+  '/trails/my/$id': typeof TrailsMyIdRoute
   '/_authenticated/echoes/edit/$postId': typeof AuthenticatedEchoesEditPostIdRoute
 }
 export interface FileRouteTypes {
@@ -329,6 +347,7 @@ export interface FileRouteTypes {
     | '/api/virsa-cam-ask'
     | '/echoes/$postId'
     | '/trails/$slug'
+    | '/trails/plan'
     | '/echoes/'
     | '/trails/'
     | '/echoes/dashboard'
@@ -339,6 +358,7 @@ export interface FileRouteTypes {
     | '/api/public/virsa-cam'
     | '/echoes/author/$authorId'
     | '/echoes/profile/$userId'
+    | '/trails/my/$id'
     | '/echoes/edit/$postId'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -360,6 +380,7 @@ export interface FileRouteTypes {
     | '/api/virsa-cam-ask'
     | '/echoes/$postId'
     | '/trails/$slug'
+    | '/trails/plan'
     | '/echoes'
     | '/trails'
     | '/echoes/dashboard'
@@ -370,6 +391,7 @@ export interface FileRouteTypes {
     | '/api/public/virsa-cam'
     | '/echoes/author/$authorId'
     | '/echoes/profile/$userId'
+    | '/trails/my/$id'
     | '/echoes/edit/$postId'
   id:
     | '__root__'
@@ -394,6 +416,7 @@ export interface FileRouteTypes {
     | '/api/virsa-cam-ask'
     | '/echoes/$postId'
     | '/trails/$slug'
+    | '/trails/plan'
     | '/echoes/'
     | '/trails/'
     | '/_authenticated/echoes/dashboard'
@@ -404,6 +427,7 @@ export interface FileRouteTypes {
     | '/api/public/virsa-cam'
     | '/echoes/author/$authorId'
     | '/echoes/profile/$userId'
+    | '/trails/my/$id'
     | '/_authenticated/echoes/edit/$postId'
   fileRoutesById: FileRoutesById
 }
@@ -591,6 +615,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TrailsSlugRouteImport
       parentRoute: typeof TrailsRoute
     }
+    '/trails/plan': {
+      id: '/trails/plan'
+      path: '/plan'
+      fullPath: '/trails/plan'
+      preLoaderRoute: typeof TrailsPlanRouteImport
+      parentRoute: typeof TrailsRoute
+    }
     '/_authenticated/echoes/dashboard': {
       id: '/_authenticated/echoes/dashboard'
       path: '/echoes/dashboard'
@@ -647,6 +678,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EchoesProfileUserIdRouteImport
       parentRoute: typeof EchoesRoute
     }
+    '/trails/my/$id': {
+      id: '/trails/my/$id'
+      path: '/my/$id'
+      fullPath: '/trails/my/$id'
+      preLoaderRoute: typeof TrailsMyIdRouteImport
+      parentRoute: typeof TrailsRoute
+    }
     '/_authenticated/echoes/edit/$postId': {
       id: '/_authenticated/echoes/edit/$postId'
       path: '/echoes/edit/$postId'
@@ -701,12 +739,16 @@ const EchoesRouteWithChildren =
 
 interface TrailsRouteChildren {
   TrailsSlugRoute: typeof TrailsSlugRoute
+  TrailsPlanRoute: typeof TrailsPlanRoute
   TrailsIndexRoute: typeof TrailsIndexRoute
+  TrailsMyIdRoute: typeof TrailsMyIdRoute
 }
 
 const TrailsRouteChildren: TrailsRouteChildren = {
   TrailsSlugRoute: TrailsSlugRoute,
+  TrailsPlanRoute: TrailsPlanRoute,
   TrailsIndexRoute: TrailsIndexRoute,
+  TrailsMyIdRoute: TrailsMyIdRoute,
 }
 
 const TrailsRouteWithChildren =

@@ -1,6 +1,7 @@
 import { motion } from "framer-motion";
 import { ArrowRight, Clock, Coins, Footprints, MapPin, MountainSnow, Sparkles } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { trails, type Trail } from "@/lib/trails-data";
 
 
@@ -20,6 +21,9 @@ export function Trails() {
             <p className="mt-3 max-w-xl text-muted-foreground text-sm">
               Scroll through living trails. Tap to fall in. Listen as you walk.
             </p>
+            <Link to="/trails/plan" className="mt-5 inline-flex items-center gap-2 rounded-full gradient-ember px-5 py-3 text-sm font-semibold text-primary-foreground shadow-[var(--shadow-soft)] transition hover:brightness-110">
+              Craft my trail <ArrowRight className="h-4 w-4" />
+            </Link>
           </div>
           <span className="inline-flex items-center gap-2 rounded-full glass px-4 py-2 text-xs text-muted-foreground">
             <Sparkles className="h-3.5 w-3.5 text-primary" />

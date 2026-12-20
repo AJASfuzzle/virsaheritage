@@ -87,6 +87,9 @@ export function Assistant() {
                   {e}
                 </button>
               ))}
+              <Link to="/trails/plan" className="rounded-full border border-primary/30 bg-primary/10 px-3.5 py-2 text-xs font-medium text-foreground hover:bg-primary/15 sm:text-sm">
+                ✨ Plan my trip
+              </Link>
             </div>
           </div>
 

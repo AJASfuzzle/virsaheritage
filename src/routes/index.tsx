@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { Hero } from "@/components/site/Hero";
 import { Stats } from "@/components/site/Stats";
 import { RecommendationsRow } from "@/components/recs/RecommendationsRow";
@@ -37,6 +37,11 @@ function Index() {
         title="Your Virsa, for you"
         subtitle="Stories, trails and heritage sites ranked by Virsa AI from your interests and check-ins."
       />
+      <div className="mx-auto w-full max-w-7xl px-5 pb-8 -mt-2">
+        <Link to="/trails/plan" className="inline-flex items-center gap-2 rounded-full gradient-ember px-5 py-3 text-sm font-semibold text-primary-foreground shadow-[var(--shadow-soft)] transition hover:brightness-110">
+          Craft my trail <span aria-hidden="true">→</span>
+        </Link>
+      </div>
       <Stats />
     </>
   );

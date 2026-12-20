@@ -193,17 +193,20 @@ export function FloatingAssistantButton() {
                   </div>
                 )}
 
-                {messages.length <= 1 && !loading && user && (
+                {messages.length <= 1 && !loading && (
                   <div className="pt-2 flex flex-wrap gap-1.5">
-                    {QUICK.map((q) => (
-                      <button
-                        key={q}
-                        onClick={() => send(q)}
-                        className="rounded-full glass px-3 py-1.5 text-[11px] text-foreground/80 hover:bg-white/10 transition text-left"
-                      >
-                        {q}
-                      </button>
-                    ))}
+                    {user && QUICK.map((q) => (
+                        <button
+                          key={q}
+                          onClick={() => send(q)}
+                          className="rounded-full glass px-3 py-1.5 text-[11px] text-foreground/80 hover:bg-white/10 transition text-left"
+                        >
+                          {q}
+                        </button>
+                      ))}
+                    <Link to="/trails/plan" onClick={() => setOpen(false)} className="rounded-full glass px-3 py-1.5 text-[11px] text-primary hover:bg-white/10 transition text-left">
+                      ✨ Plan my trip
+                    </Link>
                   </div>
                 )}
               </div>
