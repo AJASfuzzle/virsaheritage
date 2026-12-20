@@ -160,8 +160,8 @@ export function AtlasMap({ initialSiteId }: { initialSiteId?: string }) {
   const panToUser = () => { if (userPos) reliefApi.current?.locate(userPos.lat, userPos.lng); };
 
   const mutation = useMutation({
-    mutationFn: ({ site, lat, lng, force }: { site: Site; lat: number; lng: number; force?: boolean }) =>
-      checkIn({ data: { siteId: site.id, lat, lng, force } }),
+    mutationFn: ({ site, lat, lng }: { site: Site; lat: number; lng: number }) =>
+      checkIn({ data: { siteId: site.id, lat, lng } }),
     onSuccess: (res, vars) => {
       setPendingId(null);
       if (!res.ok) {
@@ -186,16 +186,12 @@ export function AtlasMap({ initialSiteId }: { initialSiteId?: string }) {
     },
   });
 
-  const attemptCheckIn = (site: Site, force = false) => {
+  const attemptCheckIn = (site: Site) => {
     if (!user) {
       toast.info("Sign in to check in and earn Virsa Coins.");
       return;
     }
     setPendingId(site.id);
-    if (force) {
-      mutation.mutate({ site, lat: site.lat, lng: site.lng, force: true });
-      return;
-    }
     if (userPos && userPos.accuracy < 200) {
       mutation.mutate({ site, lat: userPos.lat, lng: userPos.lng });
       return;
@@ -408,16 +404,6 @@ export function AtlasMap({ initialSiteId }: { initialSiteId?: string }) {
                   >
                     Open trail
                   </Link>
-                  {import.meta.env.DEV && user && !selectedVisited && (
-                    <button
-                      onClick={() => attemptCheckIn(selected, true)}
-                      disabled={isPending}
-                      className="rounded-full bg-foreground/5 px-3 py-2 text-xs text-foreground/60 hover:text-foreground"
-                      title="Dev only - bypass geolocation"
-                    >
-                      Demo
-                    </button>
-                  )}
                 </div>
               </div>
             </motion.div>

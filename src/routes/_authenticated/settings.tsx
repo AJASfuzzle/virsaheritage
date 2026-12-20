@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Loader2, ShieldCheck } from "lucide-react";
@@ -6,6 +6,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { validatePasswordChange } from "@/lib/auth-access";
+import { useServerFn } from "@tanstack/react-start";
+import { deleteMyAccount } from "@/lib/account.functions";
 
 export const Route = createFileRoute("/_authenticated/settings")({
   head: () => ({
@@ -23,6 +25,8 @@ export const Route = createFileRoute("/_authenticated/settings")({
 
 function SettingsPage() {
   const { user } = useAuth();
+  const navigate = useNavigate();
+  const removeAccount = useServerFn(deleteMyAccount);
   const [fullName, setFullName] = useState((user?.user_metadata?.full_name as string | undefined) ?? "");
   const [password, setPassword] = useState("");
   const [currentPassword, setCurrentPassword] = useState("");
@@ -30,6 +34,8 @@ function SettingsPage() {
   const [passwordError, setPasswordError] = useState("");
   const [savingProfile, setSavingProfile] = useState(false);
   const [savingPwd, setSavingPwd] = useState(false);
+  const [deletePhrase, setDeletePhrase] = useState("");
+  const [deletingAccount, setDeletingAccount] = useState(false);
 
   async function saveProfile(e: React.FormEvent) {
     e.preventDefault();
@@ -59,6 +65,23 @@ function SettingsPage() {
       setConfirmation("");
     } catch (err) { setPasswordError(err instanceof Error ? err.message : "Unable to update your password. Please try again."); }
     finally { setSavingPwd(false); }
+  }
+
+  async function deleteAccount(e: React.FormEvent) {
+    e.preventDefault();
+    if (deletePhrase !== "DELETE MY ACCOUNT" || deletingAccount) return;
+    setDeletingAccount(true);
+    try {
+      const result = await removeAccount({ data: { confirmation: "DELETE MY ACCOUNT" } });
+      await supabase.auth.signOut({ scope: "local" });
+      toast.success("Your account has been removed.");
+      if (result.cleanupPending.length) toast.error("Some private uploads could not be removed yet.");
+      await navigate({ to: "/" });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Account removal failed. Your account is still active.");
+    } finally {
+      setDeletingAccount(false);
+    }
   }
 
   return (
@@ -110,8 +133,16 @@ function SettingsPage() {
             </div>
             <p className="mt-3 text-sm text-muted-foreground">
               Your check-in locations are stored only when you actively check in at a site, and are visible only to you.
-              You can request deletion of your account at any time by emailing VIRSA.
+              You can remove your account here. Private account data is removed; published Echoes remain available without your profile.
             </p>
+            <form onSubmit={deleteAccount} className="mt-5 space-y-3 border-t border-border pt-5">
+              <label className="block text-sm font-medium" htmlFor="delete-account-confirm">Type DELETE MY ACCOUNT to confirm</label>
+              <input id="delete-account-confirm" autoComplete="off" value={deletePhrase} onChange={(event) => setDeletePhrase(event.target.value)} className={inputClass} />
+              <p className="text-xs text-muted-foreground">This is permanent. Drafts, profile details, private messages, check-ins and camera captures will be removed. Published Echoes and their attached media remain public without your profile.</p>
+              <Button type="submit" variant="destructive" disabled={deletingAccount || deletePhrase !== "DELETE MY ACCOUNT"}>
+                {deletingAccount && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Permanently delete my account
+              </Button>
+            </form>
           </section>
         </div>
 

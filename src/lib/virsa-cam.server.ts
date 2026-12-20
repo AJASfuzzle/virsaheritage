@@ -2,6 +2,7 @@ import { createOpenAI } from "@ai-sdk/openai";
 import { Output, streamText } from "ai";
 import { z } from "zod";
 import { createLovableAiGatewayRunIdFetch } from "./translation-run-id.server.ts";
+import { isOwnedEchoStoragePath, storagePathFromSignedUrl } from "./echoes-media";
 
 // VIRSA Cam is English-only.
 export const langName = (_l: string) => "English";
@@ -21,6 +22,29 @@ export function isJpegPayload(bytes: Uint8Array): boolean {
 async function admin() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   return supabaseAdmin;
+}
+
+async function captureImageUrl(sb: Awaited<ReturnType<typeof admin>>, capture: { user_id: string | null; image_path?: string | null; image_url?: string | null }, userId: string) {
+  if (capture.user_id !== userId) return null;
+  const path = capture.image_path || (capture.image_url ? storagePathFromSignedUrl(capture.image_url, "captures") : null);
+  if (!path || !isOwnedEchoStoragePath(path, userId)) return null;
+  const { data, error } = await sb.storage.from("captures").createSignedUrl(path, 5 * 60);
+  return error ? null : data?.signedUrl ?? null;
+}
+
+export async function listMyCaptures(userId: string) {
+  const sb = await admin();
+  const { data, error } = await sb.from("captures").select("*").eq("user_id", userId).order("created_at", { ascending: false }).limit(20);
+  if (error) throw new Error("Could not load camera history.");
+  return Promise.all((data ?? []).map(async (capture) => ({ ...capture, image_url: await captureImageUrl(sb, capture, userId) ?? "" })));
+}
+
+export async function getMyCapture(userId: string, captureId: string) {
+  const sb = await admin();
+  const { data, error } = await sb.from("captures").select("*").eq("id", captureId).eq("user_id", userId).maybeSingle();
+  if (error) throw new Error("Could not load this camera capture.");
+  if (!data) return null;
+  return { ...data, image_url: await captureImageUrl(sb, data, userId) ?? "" };
 }
 
 function lovable() {
@@ -85,7 +109,7 @@ export async function identifyAndSave(bytes: Uint8Array, mime: string, lang = "e
   const saving = sb.storage.from("captures").upload(path, bytes, { contentType: mime || "image/jpeg" });
   const savingUrl = saving.then(async (up) => {
     if (up.error) throw new Error(up.error.message);
-    const signed = await sb.storage.from("captures").createSignedUrl(path, 60 * 60 * 24 * 365 * 10);
+    const signed = await sb.storage.from("captures").createSignedUrl(path, 5 * 60);
     if (signed.error) throw new Error(signed.error.message);
     return signed;
   });
@@ -111,29 +135,31 @@ export async function identifyAndSave(bytes: Uint8Array, mime: string, lang = "e
   }
   const signed = await savingUrl;
   const { data, error } = await sb.from("captures").insert({
-    image_url: signed.data.signedUrl, monument_name: result.monument_name, location: result.location,
+    image_url: "", image_path: path, monument_name: result.monument_name, location: result.location,
     description: result.description, language: "en", confidence: result.confidence, user_id: userId,
   }).select().single();
   if (error) throw new Error(error.message);
-  return { id: data.id, ...result };
+  return { id: data.id, image_url: signed.data.signedUrl, ...result };
 }
 
 export async function askAboutCapture(userId: string, captureId: string, question: string, lang = "en") {
   const sb = await admin();
   const { data: cap } = await sb.from("captures").select("*").eq("id", captureId).eq("user_id", userId).single();
   if (!cap) throw new Error("Capture not found.");
+  const imageUrl = await captureImageUrl(sb, cap, userId);
+  if (!imageUrl) throw new Error("Capture image is no longer available.");
   const { data: prev } = await sb.from("capture_messages").select("role,content").eq("capture_id", captureId).order("created_at").limit(20);
   const system = `You are a friendly, knowledgeable VIRSA heritage guide. Talk ONLY about this monument: ${cap.monument_name} (${cap.location}). Context: ${cap.description}. Cover history, architecture, builders, legends, best time to visit and nearby heritage when asked. If asked about anything else, gently steer back. Answer in ${langName(lang)} in 2-4 short, spoken-friendly sentences, no lists or markdown.`;
   const history = (prev ?? []).map((m) => ({ role: m.role as "user" | "assistant", content: m.content }));
   let answer: string;
   if (process.env["QWEN_API_KEY"]) {
-    answer = await qwen([{ role: "system", content: system }, { role: "user", content: [{ type: "image_url", image_url: { url: cap.image_url } }, { type: "text", text: "This is the photo." }] }, ...history, { role: "user", content: question }], false);
+    answer = await qwen([{ role: "system", content: system }, { role: "user", content: [{ type: "image_url", image_url: { url: imageUrl } }, { type: "text", text: "This is the photo." }] }, ...history, { role: "user", content: question }], false);
   } else {
     const r = streamText({
       model: lovable().responses("openai/gpt-6-astra"),
       maxRetries: 0,
       system,
-      messages: [{ role: "user", content: [{ type: "image", image: new URL(cap.image_url) }, { type: "text", text: "This is the photo of the monument." }] }, ...history, { role: "user", content: question }],
+      messages: [{ role: "user", content: [{ type: "image", image: new URL(imageUrl) }, { type: "text", text: "This is the photo of the monument." }] }, ...history, { role: "user", content: question }],
       providerOptions: opts(),
     });
     answer = (await r.text).trim();
@@ -153,13 +179,15 @@ export async function streamAnswer(userId: string, captureId: string, question: 
     sb.from("capture_messages").select("role,content").eq("capture_id", captureId).order("created_at").limit(20),
   ]);
   if (!cap) throw new Error("Capture not found.");
+  const imageUrl = await captureImageUrl(sb, cap, userId);
+  if (!imageUrl) throw new Error("Capture image is no longer available.");
   const system = `You are a friendly, knowledgeable VIRSA heritage guide. Talk ONLY about this monument: ${cap.monument_name} (${cap.location}). Context: ${cap.description}. Cover history, architecture, builders, legends, best time to visit and nearby heritage when asked. If asked about anything else, gently steer back. Answer in English in 2-4 short, spoken-friendly sentences, no lists or markdown.`;
   const history = (prev ?? []).map((m) => ({ role: m.role as "user" | "assistant", content: m.content }));
   const r = streamText({
     model: lovable().responses("openai/gpt-5.6-luna"),
     maxRetries: 0,
     system,
-    messages: [{ role: "user", content: [{ type: "image", image: new URL(cap.image_url) }, { type: "text", text: "This is the photo of the monument." }] }, ...history, { role: "user", content: question }],
+    messages: [{ role: "user", content: [{ type: "image", image: new URL(imageUrl) }, { type: "text", text: "This is the photo of the monument." }] }, ...history, { role: "user", content: [{ type: "text", text: question }] }],
     providerOptions: opts(),
   });
   const enc = new TextEncoder();

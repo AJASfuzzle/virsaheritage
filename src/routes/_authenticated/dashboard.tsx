@@ -23,6 +23,7 @@ import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { useSaves, useToggleSave } from "@/hooks/use-recommendations";
 import { buildCatalog, indexCatalog } from "@/lib/recommendation-catalog";
+import { checkEchoUpload } from "@/lib/echoes-media";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
@@ -296,7 +297,12 @@ function ProfileTab() {
 
   const uploadImage = async (file: File, kind: "banner" | "avatar") => {
     if (!user) return;
-    const ext = file.name.split(".").pop() || "jpg";
+    const checked = checkEchoUpload(file.type, file.size, false);
+    if (!checked.ok) {
+      toast.error(checked.reason === "too_large" ? "Choose an image no larger than 8 MB." : "Choose a JPEG, PNG or WebP image.");
+      return;
+    }
+    const ext = checked.extension;
     const path = `${user.id}/${kind}-${crypto.randomUUID()}.${ext}`;
     const { error } = await supabase.storage.from("echoes-media").upload(path, file, { upsert: false, contentType: file.type });
     if (error) { toast.error(error.message); return; }
@@ -354,7 +360,7 @@ function ProfileTab() {
           <button onClick={() => bannerRef.current?.click()} className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-black/60 px-3 py-1.5 text-xs text-white backdrop-blur">
             <Upload className="h-3.5 w-3.5" /> Change banner
           </button>
-          <input ref={bannerRef} type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files?.[0] && uploadImage(e.target.files[0], "banner")} />
+          <input ref={bannerRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => e.target.files?.[0] && uploadImage(e.target.files[0], "banner")} />
         </div>
       </div>
 
@@ -365,7 +371,7 @@ function ProfileTab() {
         <button onClick={() => avatarRef.current?.click()} className="inline-flex items-center gap-1.5 rounded-full glass px-4 py-2 text-xs hover:bg-white/10">
           <Upload className="h-3.5 w-3.5" /> Change avatar
         </button>
-        <input ref={avatarRef} type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files?.[0] && uploadImage(e.target.files[0], "avatar")} />
+        <input ref={avatarRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => e.target.files?.[0] && uploadImage(e.target.files[0], "avatar")} />
       </div>
 
       <div className="mt-6 grid gap-4">

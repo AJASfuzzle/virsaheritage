@@ -3,7 +3,6 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { Sparkles, UserRound, LayoutDashboard, Search, X, Plus } from "lucide-react";
-import { fallback, zodValidator } from "@tanstack/zod-adapter";
 import { z } from "zod";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -12,7 +11,7 @@ import { PostCard, type EchoPost } from "@/components/echoes/PostCard";
 import { useAuth } from "@/hooks/use-auth";
 
 export const Route = createFileRoute("/echoes/")({
-  validateSearch: zodValidator(z.object({ q: fallback(z.string(), "").default("") })),
+  validateSearch: (search: Record<string, unknown>) => z.object({ q: z.string().optional() }).parse(search),
   head: () => ({
     meta: [
       { title: "Echoes - Heritage stories, lived and remembered | VIRSA" },
@@ -30,7 +29,7 @@ const FILTERS = ["All", "Festivals", "Food", "Heritage", "Crafts", "Music & Perf
 
 function EchoesIndex() {
   const { user } = useAuth();
-  const { q } = Route.useSearch();
+  const { q = "" } = Route.useSearch();
   const navigate = Route.useNavigate();
   const searchQuery = q.slice(0, 500).trim();
   const [search, setSearch] = useState(q.slice(0, 500));

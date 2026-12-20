@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Camera, ChevronDown, Lock, Mic, Trash2, X, Pause, Play, RotateCcw, Send, Square, Volume2, VolumeX } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { cleanDescription, dedupeSentences, splitSentences } from "@/lib/speech-text";
-import { askMonument, deleteCaptures, pairVirsaCam, transcribeQuestion, virsaCamTts } from "@/lib/virsa-cam.functions";
+import { askMonument, deleteCaptures, getMyCapture, listMyCaptures, pairVirsaCam, transcribeQuestion, virsaCamTts } from "@/lib/virsa-cam.functions";
 
 export const Route = createFileRoute("/virsa-cam")({
   head: () => ({
@@ -182,6 +182,8 @@ function CamApp({ userId, deviceId }: { userId: string; deviceId: string }) {
   const stopMicRef = useRef<(() => void) | null>(null);
   const transcribe = useServerFn(transcribeQuestion);
   const removeCaptures = useServerFn(deleteCaptures);
+  const loadCaptures = useServerFn(listMyCaptures);
+  const loadCapture = useServerFn(getMyCapture);
   const startedRef = useRef(false);
   const ask = useServerFn(askMonument);
   const [status, setStatus] = useState<CamStatus | null>(null);
@@ -291,19 +293,22 @@ function CamApp({ userId, deviceId }: { userId: string; deviceId: string }) {
   useEffect(() => {
     setMicSupported(!!navigator.mediaDevices?.getUserMedia || !!((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition));
     window.speechSynthesis?.getVoices();
-    supabase.from("captures").select("*").eq("user_id", userId).order("created_at", { ascending: false }).limit(20)
-      .then(({ data }) => setHistory((data ?? []) as Capture[]));
+    void loadCaptures().then((items) => setHistory(items as Capture[])).catch(() => setHistory([]));
     const channel = supabase
       .channel(`captures-${Math.random().toString(36).slice(2)}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "captures", filter: `user_id=eq.${userId}` }, (payload) => {
         const c = payload.new as Capture;
-        setHistory((h) => [c, ...h.filter((x) => x.id !== c.id)]);
-        if (waitRef.current) arrivedRef.current(c);
-        else openRef.current(c, true);
+        void loadCapture({ data: { id: c.id } }).then((fresh) => {
+          if (!fresh) return;
+          const saved = fresh as Capture;
+          setHistory((h) => [saved, ...h.filter((x) => x.id !== saved.id)]);
+          if (waitRef.current) arrivedRef.current(saved);
+          else openRef.current(saved, true);
+        }).catch(() => {});
       })
       .subscribe();
     return () => { supabase.removeChannel(channel); genRef.current++; audioRef.current?.pause(); window.speechSynthesis?.cancel(); };
-  }, []);
+  }, [loadCaptures, loadCapture]);
 
   const stopWaiting = () => {
     if (waitRef.current) { clearTimeout(waitRef.current.timer); clearInterval(waitRef.current.poll); }
@@ -417,8 +422,11 @@ function CamApp({ userId, deviceId }: { userId: string; deviceId: string }) {
     waitRef.current = w;
     // Polling backup in case realtime is unavailable
     w.poll = setInterval(async () => {
-      const { data } = await supabase.from("captures").select("*").gt("created_at", since).order("created_at", { ascending: false }).limit(1).maybeSingle();
-      if (data && waitRef.current === w) arrivedRef.current(data as Capture);
+      const { data } = await supabase.from("captures").select("id").gt("created_at", since).order("created_at", { ascending: false }).limit(1).maybeSingle();
+      if (data && waitRef.current === w) {
+        const fresh = await loadCapture({ data: { id: data.id } });
+        if (fresh) arrivedRef.current(fresh as Capture);
+      }
     }, 2000);
     w.timer = setTimeout(() => {
       if (waitRef.current !== w) return;

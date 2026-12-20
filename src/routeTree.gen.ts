@@ -25,6 +25,8 @@ import { Route as TrailsRouteImport } from './routes/trails'
 import { Route as VirsaCamRouteImport } from './routes/virsa-cam'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
+import { Route as ApiEchoAvatarRouteImport } from './routes/api/echo-avatar'
+import { Route as ApiEchoMediaRouteImport } from './routes/api/echo-media'
 import { Route as ApiVirsaCamAskRouteImport } from './routes/api/virsa-cam-ask'
 import { Route as EchoesIndexRouteImport } from './routes/echoes.index'
 import { Route as EchoesPostIdRouteImport } from './routes/echoes.$postId'
@@ -119,6 +121,16 @@ const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const ApiEchoAvatarRoute = ApiEchoAvatarRouteImport.update({
+  id: '/api/echo-avatar',
+  path: '/api/echo-avatar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiEchoMediaRoute = ApiEchoMediaRouteImport.update({
+  id: '/api/echo-media',
+  path: '/api/echo-media',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiVirsaCamAskRoute = ApiVirsaCamAskRouteImport.update({
   id: '/api/virsa-cam-ask',
   path: '/api/virsa-cam-ask',
@@ -211,6 +223,8 @@ export interface FileRoutesByFullPath {
   '/virsa-cam': typeof VirsaCamRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/settings': typeof AuthenticatedSettingsRoute
+  '/api/echo-avatar': typeof ApiEchoAvatarRoute
+  '/api/echo-media': typeof ApiEchoMediaRoute
   '/api/virsa-cam-ask': typeof ApiVirsaCamAskRoute
   '/echoes/$postId': typeof EchoesPostIdRoute
   '/trails/$slug': typeof TrailsSlugRoute
@@ -240,6 +254,8 @@ export interface FileRoutesByTo {
   '/virsa-cam': typeof VirsaCamRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/settings': typeof AuthenticatedSettingsRoute
+  '/api/echo-avatar': typeof ApiEchoAvatarRoute
+  '/api/echo-media': typeof ApiEchoMediaRoute
   '/api/virsa-cam-ask': typeof ApiVirsaCamAskRoute
   '/echoes/$postId': typeof EchoesPostIdRoute
   '/trails/$slug': typeof TrailsSlugRoute
@@ -273,6 +289,8 @@ export interface FileRoutesById {
   '/virsa-cam': typeof VirsaCamRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
+  '/api/echo-avatar': typeof ApiEchoAvatarRoute
+  '/api/echo-media': typeof ApiEchoMediaRoute
   '/api/virsa-cam-ask': typeof ApiVirsaCamAskRoute
   '/echoes/$postId': typeof EchoesPostIdRoute
   '/trails/$slug': typeof TrailsSlugRoute
@@ -306,6 +324,8 @@ export interface FileRouteTypes {
     | '/virsa-cam'
     | '/dashboard'
     | '/settings'
+    | '/api/echo-avatar'
+    | '/api/echo-media'
     | '/api/virsa-cam-ask'
     | '/echoes/$postId'
     | '/trails/$slug'
@@ -335,6 +355,8 @@ export interface FileRouteTypes {
     | '/virsa-cam'
     | '/dashboard'
     | '/settings'
+    | '/api/echo-avatar'
+    | '/api/echo-media'
     | '/api/virsa-cam-ask'
     | '/echoes/$postId'
     | '/trails/$slug'
@@ -367,6 +389,8 @@ export interface FileRouteTypes {
     | '/virsa-cam'
     | '/_authenticated/dashboard'
     | '/_authenticated/settings'
+    | '/api/echo-avatar'
+    | '/api/echo-media'
     | '/api/virsa-cam-ask'
     | '/echoes/$postId'
     | '/trails/$slug'
@@ -398,6 +422,8 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   TrailsRoute: typeof TrailsRouteWithChildren
   VirsaCamRoute: typeof VirsaCamRoute
+  ApiEchoAvatarRoute: typeof ApiEchoAvatarRoute
+  ApiEchoMediaRoute: typeof ApiEchoMediaRoute
   ApiVirsaCamAskRoute: typeof ApiVirsaCamAskRoute
   ApiPublicVirsaCamRoute: typeof ApiPublicVirsaCamRoute
 }
@@ -515,6 +541,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/settings'
       preLoaderRoute: typeof AuthenticatedSettingsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/api/echo-avatar': {
+      id: '/api/echo-avatar'
+      path: '/api/echo-avatar'
+      fullPath: '/api/echo-avatar'
+      preLoaderRoute: typeof ApiEchoAvatarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/echo-media': {
+      id: '/api/echo-media'
+      path: '/api/echo-media'
+      fullPath: '/api/echo-media'
+      preLoaderRoute: typeof ApiEchoMediaRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/virsa-cam-ask': {
       id: '/api/virsa-cam-ask'
@@ -687,6 +727,8 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   TrailsRoute: TrailsRouteWithChildren,
   VirsaCamRoute: VirsaCamRoute,
+  ApiEchoAvatarRoute: ApiEchoAvatarRoute,
+  ApiEchoMediaRoute: ApiEchoMediaRoute,
   ApiVirsaCamAskRoute: ApiVirsaCamAskRoute,
   ApiPublicVirsaCamRoute: ApiPublicVirsaCamRoute,
 }

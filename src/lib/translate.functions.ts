@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { translationInputSchema } from "./translate-input";
 
 /**
  * Language config: native name + the Unicode script range its output must contain.
@@ -60,15 +61,10 @@ export const LANGUAGE_NAMES: Record<string, string> = Object.fromEntries(
   Object.entries(LANGUAGE_CONFIG).map(([k, v]) => [k, v.name])
 );
 
-const InputSchema = z.object({
-  targetLang: z.string().min(2).max(10),
-  texts: z.array(z.string().min(1).max(12000)).min(1).max(80),
-});
-
 let googlePausedUntil = 0;
 
 export const translateBatch = createServerFn({ method: "POST" })
-  .inputValidator((data: unknown) => InputSchema.parse(data))
+  .inputValidator((data: unknown) => translationInputSchema.parse(data))
   .handler(async ({ data }) => {
     const { targetLang, texts } = data;
     if (targetLang === "en") return { translations: texts };

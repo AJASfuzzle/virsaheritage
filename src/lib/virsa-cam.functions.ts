@@ -23,7 +23,12 @@ export const pairVirsaCam = createServerFn({ method: "POST" })
 
 export const transcribeQuestion = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(z.object({ base64: z.string().min(100).max(8_000_000), mime: z.string().max(60), language: lang }))
+  .inputValidator(z.object({
+    base64: z.string().min(100).max(4_000_000),
+    mime: z.string().max(80).regex(/^audio\/(webm|ogg|mp4|wav|mpeg)(?:;[^,]{1,40})?$/i)
+      .transform((value) => value as "audio/webm" | "audio/ogg" | "audio/mp4" | "audio/wav" | "audio/mpeg" | "audio/webm;codecs=opus" | "audio/ogg;codecs=opus"),
+    language: lang,
+  }))
   .handler(async ({ data }) => {
     const key = process.env["LOVABLE_API_KEY"];
     if (!key) return { ok: false as const, error: "Speech recognition isn't configured." };
@@ -53,20 +58,37 @@ export const deleteCaptures = createServerFn({ method: "POST" })
   .inputValidator(z.object({ ids: z.array(z.string().uuid()).max(500).optional(), all: z.boolean().optional() }))
   .handler(async ({ data, context }) => {
     // RLS: the user's own client only returns their own captures
-    let q = context.supabase.from("captures").select("id,image_url").eq("user_id", context.userId);
+    let q = context.supabase.from("captures").select("id,image_url,image_path").eq("user_id", context.userId);
     if (!data.all) q = q.in("id", data.ids ?? []);
     const { data: rows, error } = await q;
     if (error) throw new Error(error.message);
     if (!rows?.length) return { deleted: 0 };
     const ids = rows.map((r) => r.id);
-    const paths = rows.map((r) => decodeURIComponent(new URL(r.image_url).pathname.split("/captures/")[1] ?? "")).filter(Boolean);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { isOwnedEchoStoragePath, storagePathFromSignedUrl } = await import("@/lib/echoes-media");
+    const paths = rows.map((row) => row.image_path || storagePathFromSignedUrl(row.image_url, "captures"))
+      .filter((path): path is string => !!path && isOwnedEchoStoragePath(path, context.userId));
     if (paths.length) await supabaseAdmin.storage.from("captures").remove(paths);
     await supabaseAdmin.from("capture_messages").delete().in("capture_id", ids).eq("user_id", context.userId);
     await supabaseAdmin.from("camera_requests").update({ capture_id: null }).in("capture_id", ids);
     const { error: delErr } = await supabaseAdmin.from("captures").delete().in("id", ids).eq("user_id", context.userId);
     if (delErr) throw new Error(delErr.message);
     return { deleted: ids.length };
+  });
+
+export const listMyCaptures = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { listMyCaptures: list } = await import("./virsa-cam.server");
+    return list(context.userId);
+  });
+
+export const getMyCapture = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ id: z.string().uuid() }))
+  .handler(async ({ data, context }) => {
+    const { getMyCapture: get } = await import("./virsa-cam.server");
+    return get(context.userId, data.id);
   });
 
 // virsa-cam-tts: text -> natural English speech (WAV) for one persistent <audio> element on the page

@@ -11,11 +11,12 @@ import { Button } from "@/components/ui/button";
 
 export type EchoPost = {
   id: string;
-  author_id: string;
+  author_id: string | null;
+  is_anonymous_archive?: boolean;
   title: string | null;
   caption: string | null;
   story: string | null;
-  media_signed: Array<{ url: string; type: string; path: string }>;
+  media_signed: Array<{ url: string; type: string; path?: string }>;
   media_type: string;
   category: string | null;
   state: string | null;
@@ -101,10 +102,10 @@ export function PostCard({ post, currentUserId, onAuthorSearch, browse = false }
     onError: () => toast.error("Couldn't add to Library"),
   });
 
-  const isAuthor = currentUserId === post.author_id;
+  const isAuthor = !!currentUserId && currentUserId === post.author_id && !post.is_anonymous_archive;
   const m = post.media_signed?.[0];
   const authorName = post.author?.full_name ?? "Anonymous keeper";
-  const authorHref = `/echoes/author/${post.author_id}`;
+  const authorHref = post.author_id ? `/echoes/author/${post.author_id}` : null;
 
   return (
     <motion.article
@@ -115,18 +116,15 @@ export function PostCard({ post, currentUserId, onAuthorSearch, browse = false }
     >
       {/* header */}
       <header className="flex items-center gap-3 px-5 pt-5">
-        <Link to={authorHref} className="grid h-10 w-10 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-primary/30 to-accent/20 ring-1 ring-white/10">
-          {post.author?.avatar_url ? (
-            <img src={post.author.avatar_url} alt="" className="h-full w-full object-cover" />
-          ) : (
-            <span className="text-[11px] font-display tracking-wider">{initials(authorName)}</span>
-          )}
-        </Link>
+        {authorHref ? <Link to={authorHref} aria-label={`View ${authorName}'s Echoes`} className="grid h-10 w-10 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-primary/30 to-accent/20 ring-1 ring-white/10">
+          {post.author?.avatar_url ? <img src={post.author.avatar_url} alt="" className="h-full w-full object-cover" /> : <span className="text-[11px] font-display tracking-wider">{initials(authorName)}</span>}
+        </Link> : <span className="grid h-10 w-10 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-primary/30 to-accent/20 ring-1 ring-white/10" aria-label="Anonymous keeper"><span className="text-[11px] font-display tracking-wider">{initials(authorName)}</span></span>}
         <div className="min-w-0 flex-1">
-          {onAuthorSearch ? (
+          {post.is_anonymous_archive ? <span className="block text-sm font-medium leading-tight">{authorName}</span> : onAuthorSearch ? (
             <Button variant="link" onClick={() => onAuthorSearch(authorName)} className="h-auto max-w-full justify-start whitespace-normal p-0 text-left text-sm font-medium leading-tight text-foreground">{authorName}</Button>
-          ) : (
+          ) : authorHref ? (
             <Link to={authorHref} className="block text-sm font-medium leading-tight hover:underline">{authorName}</Link>
+          ) : <span className="block text-sm font-medium leading-tight">{authorName}</span>
           )}
           <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
             <span>{timeAgo(post.created_at)}</span>
@@ -161,9 +159,10 @@ export function PostCard({ post, currentUserId, onAuthorSearch, browse = false }
       {/* actions */}
       <div className="flex items-center gap-1 px-3 pt-3">
         <button
-          onClick={() => currentUserId ? like.mutate() : router.navigate({ to: "/auth", search: { mode: "signin" } })}
+          onClick={() => !post.is_anonymous_archive && (currentUserId ? like.mutate() : router.navigate({ to: "/auth", search: { mode: "signin" } }))}
+          disabled={post.is_anonymous_archive}
           aria-label="Like"
-          className={cn("inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-sm transition hover:bg-white/5", liked && "text-rose-400")}
+          className={cn("inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-sm transition hover:bg-white/5 disabled:cursor-default disabled:opacity-70", liked && "text-rose-400")}
         >
           <Heart className={cn("h-5 w-5", liked && "fill-rose-400")} />
           <span className="tabular-nums">{likeCount}</span>
@@ -172,16 +171,17 @@ export function PostCard({ post, currentUserId, onAuthorSearch, browse = false }
           to="/echoes/$postId"
           params={{ postId: post.id }}
           aria-label="View and add comments"
-          title="View comments"
+          title={post.is_anonymous_archive ? "Read archived Echo" : "View comments"}
           className="inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-sm hover:bg-white/5"
         >
           <MessageCircle className="h-5 w-5" />
           <span className="tabular-nums">{post.comments_count}</span>
         </Link>
         <button
-          onClick={() => currentUserId ? save.mutate() : router.navigate({ to: "/auth", search: { mode: "signin" } })}
+          onClick={() => !post.is_anonymous_archive && (currentUserId ? save.mutate() : router.navigate({ to: "/auth", search: { mode: "signin" } }))}
+          disabled={post.is_anonymous_archive}
           aria-label="Save"
-          className={cn("ml-auto inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-sm transition hover:bg-white/5", saved && "text-primary")}
+          className={cn("ml-auto inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-sm transition hover:bg-white/5 disabled:cursor-default disabled:opacity-70", saved && "text-primary")}
         >
           <Bookmark className={cn("h-5 w-5", saved && "fill-current")} />
         </button>
@@ -207,10 +207,11 @@ export function PostCard({ post, currentUserId, onAuthorSearch, browse = false }
           {post.title && <h3 className="font-display text-lg leading-tight"><Link to="/echoes/$postId" params={{ postId: post.id }} className="hover:underline">{post.title}</Link></h3>}
           {post.caption && (
             <p className="mt-1 text-pretty text-sm text-foreground/85">
-              {onAuthorSearch ? (
+              {post.is_anonymous_archive ? <span className="mr-1.5 font-medium text-foreground">{authorName}</span> : onAuthorSearch ? (
                 <Button variant="link" onClick={() => onAuthorSearch(authorName)} className="mr-1.5 inline h-auto whitespace-normal p-0 text-left font-medium text-foreground">{authorName}</Button>
-              ) : (
+              ) : authorHref ? (
                 <Link to={authorHref} className="mr-1.5 font-medium text-foreground hover:underline">{authorName}</Link>
+              ) : <span className="mr-1.5 font-medium text-foreground">{authorName}</span>
               )}
               {post.caption}
             </p>

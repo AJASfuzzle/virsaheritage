@@ -4,9 +4,10 @@ import { createClient } from "@supabase/supabase-js";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database } from "@/integrations/supabase/types";
 import { echoCategories, echoSearchFilter } from "@/lib/echoes-search";
+import { echoAvatarProxyUrl, echoMediaProxyUrl, isOwnedEchoStoragePath } from "@/lib/echoes-media";
 
 const BUCKET = "echoes-media";
-const SIGNED_URL_TTL = 60 * 60; // 1 hour
+const SIGNED_URL_TTL = 5 * 60;
 
 const mediaItem = z.object({
   path: z.string().min(1).max(500),
@@ -32,27 +33,37 @@ function publicClient() {
 
 type Sb = ReturnType<typeof publicClient>;
 
-async function signMedia(sb: Sb, media: unknown): Promise<Array<{ url: string; type: string; path: string }>> {
+function safeMedia(media: unknown) {
+  return (Array.isArray(media) ? media : []).map((item: any) => ({
+    type: item?.type === "video" ? "video" : "image",
+    ...(Number.isFinite(item?.width) ? { width: item.width } : {}),
+    ...(Number.isFinite(item?.height) ? { height: item.height } : {}),
+  }));
+}
+
+async function signMedia(sb: Sb, postId: string, authorId: string | null, status: string, media: unknown, userId?: string): Promise<Array<{ url: string; type: string }>> {
   const items = Array.isArray(media) ? media : [];
-  if (items.length === 0) return [];
-  const paths = items.map((m: any) => m.path).filter(Boolean);
-  if (paths.length === 0) return [];
-  // Media paths come from post rows the caller may read; sign with admin since storage reads are owner-only.
+  if (!items.length) return [];
+  if (status === "published") return items.map((m: any, index) => ({ url: echoMediaProxyUrl(postId, index), type: m.type === "video" ? "video" : "image" }));
+  if (!authorId || !userId || authorId !== userId) return [];
+  const paths = items.map((m: any) => m.path).filter((path: unknown): path is string => typeof path === "string" && isOwnedEchoStoragePath(path, authorId));
+  if (!paths.length) return [];
   void sb;
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data } = await supabaseAdmin.storage.from(BUCKET).createSignedUrls(paths, SIGNED_URL_TTL);
-  return items.map((m: any) => {
+  return items.flatMap((m: any) => {
+    if (typeof m.path !== "string" || !isOwnedEchoStoragePath(m.path, authorId)) return [];
     const signed = data?.find((d) => d.path === m.path);
-    return { url: signed?.signedUrl ?? "", type: m.type, path: m.path };
+    return signed?.signedUrl ? [{ url: signed.signedUrl, type: m.type === "video" ? "video" : "image" }] : [];
   });
 }
 
 async function attachAuthors(sb: Sb, posts: any[]) {
-  const ids = Array.from(new Set(posts.map((p) => p.author_id)));
+  const ids = Array.from(new Set(posts.map((p) => p.author_id).filter((id): id is string => typeof id === "string")));
   if (ids.length === 0) return [];
   const { data: profiles } = await (sb as any).rpc("echo_member_cards", { _ids: ids });
   const map = new Map((profiles ?? []).map((p: any) => [p.id, p]));
-  return posts.map((p) => ({ ...p, author: map.get(p.author_id) ?? null }));
+  return posts.map((p) => ({ ...p, author: p.author_id ? map.get(p.author_id) ?? null : null }));
 }
 
 // ============ Profile ============
@@ -86,17 +97,16 @@ export const getProfile = createServerFn({ method: "GET" })
     const following = Number(counts?.[0]?.following ?? 0);
 
     let bannerUrl: string | null = null;
-    if (profile?.banner_url) {
+    if (profile?.banner_url && data.userId === context.userId && isOwnedEchoStoragePath(profile.banner_url, context.userId)) {
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
       const { data: signed } = await supabaseAdmin.storage.from(BUCKET).createSignedUrl(profile.banner_url, SIGNED_URL_TTL);
       bannerUrl = signed?.signedUrl ?? null;
     }
     let avatarUrl: string | null = profile?.avatar_url ?? null;
-    // If avatar_url is a storage path (not a full URL), sign it
-    if (avatarUrl && !avatarUrl.startsWith("http")) {
-      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-      const { data: signed } = await supabaseAdmin.storage.from(BUCKET).createSignedUrl(avatarUrl, SIGNED_URL_TTL);
-      avatarUrl = signed?.signedUrl ?? null;
+    if (avatarUrl && !avatarUrl.startsWith("https://")) {
+      avatarUrl = data.userId === context.userId && isOwnedEchoStoragePath(avatarUrl, context.userId)
+        ? (await (await import("@/integrations/supabase/client.server")).supabaseAdmin.storage.from(BUCKET).createSignedUrl(avatarUrl, SIGNED_URL_TTL)).data?.signedUrl ?? null
+        : (profile?.id ? echoAvatarProxyUrl(profile.id) : null);
     }
 
     return {
@@ -138,6 +148,11 @@ export const updateProfile = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
+    for (const path of [data.avatar_url, data.banner_url]) {
+      if (path !== undefined && path !== null && !isOwnedEchoStoragePath(path, userId)) {
+        throw new Error("Profile images must belong to your account.");
+      }
+    }
     const { error } = await supabase
       .from("profiles")
       .upsert({ id: userId, ...data, updated_at: new Date().toISOString() }, { onConflict: "id" });
@@ -175,6 +190,9 @@ export const createPost = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
+    if (data.media.some((item) => !isOwnedEchoStoragePath(item.path, userId))) {
+      throw new Error("Each uploaded item must belong to your account.");
+    }
     const mediaType =
       data.media.length === 0 ? "text"
       : data.media.length > 1 && data.media.some((m) => m.type !== data.media[0].type) ? "mixed"
@@ -209,8 +227,15 @@ export const deletePost = createServerFn({ method: "POST" })
     z.object({ postId: z.string().uuid() }).parse(input)
   )
   .handler(async ({ data, context }) => {
-    const { error } = await context.supabase.from("echo_posts").delete().eq("id", data.postId);
+    const { data: post } = await context.supabase.from("echo_posts").select("author_id,media").eq("id", data.postId).eq("author_id", context.userId).maybeSingle();
+    if (!post) throw new Error("Echo not found.");
+    const { error } = await context.supabase.from("echo_posts").delete().eq("id", data.postId).eq("author_id", context.userId);
     if (error) throw new Error(error.message);
+    const paths = (Array.isArray(post.media) ? post.media : []).map((item: any) => item?.path).filter((path: unknown): path is string => typeof path === "string" && isOwnedEchoStoragePath(path, context.userId));
+    if (paths.length) {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      await supabaseAdmin.storage.from(BUCKET).remove(paths);
+    }
     return { ok: true };
   });
 
@@ -260,7 +285,8 @@ export const listFeed = createServerFn({ method: "GET" })
     const enriched = await Promise.all(
       withAuthors.map(async (p: any) => ({
         ...p,
-        media_signed: await signMedia(supabase as unknown as Sb, p.media),
+        media: safeMedia(p.media),
+        media_signed: await signMedia(supabase as unknown as Sb, p.id, p.author_id, p.status, p.media, userId),
         liked_by_me: likedSet.has(p.id),
         saved_by_me: savedSet.has(p.id),
       }))
@@ -277,7 +303,11 @@ export const getPost = createServerFn({ method: "GET" })
     const { supabase, userId } = context;
     const { data: post, error } = await supabase.from("echo_posts").select("*").eq("id", data.postId).maybeSingle();
     if (error) throw new Error(error.message);
-    if (!post) return null;
+    if (!post) {
+      const { data: published, error: publishedError } = await supabase.from("echo_published_feed").select("*").eq("id", data.postId).maybeSingle();
+      if (publishedError) throw new Error(publishedError.message);
+      return published ? (await publicAuthors(supabase as unknown as Sb, [published]))[0] : null;
+    }
     const [authors, liked, saved] = await Promise.all([
       attachAuthors(supabase as unknown as Sb, [post]),
       supabase.from("echo_likes").select("post_id").eq("user_id", userId).eq("post_id", post.id).maybeSingle(),
@@ -285,7 +315,8 @@ export const getPost = createServerFn({ method: "GET" })
     ]);
     return {
       ...authors[0],
-      media_signed: await signMedia(supabase as unknown as Sb, post.media),
+      media: safeMedia(post.media),
+      media_signed: await signMedia(supabase as unknown as Sb, post.id, post.author_id, post.status, post.media, userId),
       liked_by_me: !!liked.data,
       saved_by_me: !!saved.data,
     };
@@ -357,7 +388,8 @@ export const listSaved = createServerFn({ method: "GET" })
     const enriched = await Promise.all(
       withAuthors.map(async (p: any) => ({
         ...p,
-        media_signed: await signMedia(supabase as unknown as Sb, p.media),
+        media: safeMedia(p.media),
+        media_signed: await signMedia(supabase as unknown as Sb, p.id, p.author_id, p.status, p.media, userId),
         liked_by_me: false,
         saved_by_me: true,
       }))
@@ -425,28 +457,14 @@ export const listLibraryEchoes = createServerFn({ method: "GET" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const sb = supabaseAdmin as unknown as Sb;
     const { data: posts, error } = await sb
-      .from("echo_posts")
+      .from("echo_published_feed")
       .select("id, title, caption, media, category, state, created_at, author_id, likes_count")
       .eq("submitted_to_library", true)
-      .eq("status", "published")
       .order("submitted_to_library_at", { ascending: false })
       .limit(data.limit);
     if (error) throw new Error(error.message);
 
-    const withAuthors = await attachAuthors(sb, posts ?? []);
-    // Sign media with publishable client - may return null for private bucket; we use admin fallback if needed
-    const enriched = await Promise.all(
-      withAuthors.map(async (p: any) => {
-        let signed = await signMedia(sb, p.media);
-        if (signed.some((m) => !m.url)) {
-          // fallback to admin for any unsigned (private bucket)
-          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-          signed = await signMedia(supabaseAdmin as unknown as Sb, p.media);
-        }
-        return { ...p, media_signed: signed };
-      })
-    );
-    return enriched;
+    return await publicAuthors(sb, posts ?? []);
   });
 
 const publicFeedInput = z.object({
@@ -460,14 +478,13 @@ async function publicAuthors(sb: Sb, posts: any[]) {
   if (error) throw new Error(error.message);
   const authors = new Map((data ?? []).map((a) => [a.id, a]));
   return Promise.all(posts.map(async (post) => {
-    const author = authors.get(post.author_id);
+    const author = post.author_id ? authors.get(post.author_id) : null;
     let avatar = author?.avatar_url ?? null;
     if (avatar && !avatar.startsWith("https://")) {
-      const signed = await signMedia(sb, [{ path: avatar, type: "image" }]);
-      avatar = signed[0]?.url ?? null;
+      avatar = post.author_id && isOwnedEchoStoragePath(avatar, post.author_id) ? echoAvatarProxyUrl(post.author_id) : null;
     }
-    return { ...post, author: author ? { ...author, avatar_url: avatar } : null,
-      media_signed: await signMedia(sb, post.media), liked_by_me: false, saved_by_me: false };
+    return { ...post, is_anonymous_archive: !post.author_id, media: safeMedia(post.media), author: author ? { ...author, avatar_url: avatar } : null,
+      media_signed: await signMedia(sb, post.id, post.author_id, "published", post.media), liked_by_me: false, saved_by_me: false };
   }));
 }
 
@@ -475,7 +492,7 @@ export const listPublishedEchoes = createServerFn({ method: "GET" })
   .inputValidator((input: z.input<typeof publicFeedInput>) => publicFeedInput.parse(input))
   .handler(async ({ data }) => {
     const sb = publicClient();
-    let query = sb.from("echo_posts").select("*", { count: "exact" }).eq("status", "published")
+    let query = sb.from("echo_published_feed").select("*", { count: "exact" })
       .order("created_at", { ascending: false }).order("id");
     if (data.authorId) query = query.eq("author_id", data.authorId);
     if (data.category && data.category !== "All") query = query.in("category", echoCategories(data.category));
@@ -494,7 +511,7 @@ export const getPublishedEcho = createServerFn({ method: "GET" })
   .inputValidator((input: { postId: string }) => z.object({ postId: z.string().uuid() }).parse(input))
   .handler(async ({ data }) => {
     const sb = publicClient();
-    const { data: post, error } = await sb.from("echo_posts").select("*").eq("id", data.postId).eq("status", "published").maybeSingle();
+    const { data: post, error } = await sb.from("echo_published_feed").select("*").eq("id", data.postId).maybeSingle();
     if (error) throw new Error(error.message);
     return post ? (await publicAuthors(sb, [post]))[0] : null;
   });
@@ -511,7 +528,7 @@ export const listMyEchoes = createServerFn({ method: "GET" }).middleware([requir
   .handler(async ({ context }) => {
     const { data, error } = await context.supabase.from("echo_posts").select("*").eq("author_id", context.userId).order("created_at", { ascending: false });
     if (error) throw new Error(error.message);
-    return data ?? [];
+    return await Promise.all((data ?? []).map(async (post) => ({ ...post, media: safeMedia(post.media), media_signed: await signMedia(context.supabase as unknown as Sb, post.id, post.author_id, post.status, post.media, context.userId) })));
   });
 
 export const editEcho = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])

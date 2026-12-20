@@ -8,9 +8,6 @@ import ahaan from "@/assets/team/ahaan-chopra.jpeg.asset.json";
 import aarav from "@/assets/team/aarav-anand.jpeg.asset.json";
 import jai from "@/assets/team/jai-goel-updated.png.asset.json";
 
-// TODO: replace with the team's contact email address.
-const CONTACT_EMAIL = "TODO-add-team-email@example.com";
-
 // Fill in each role later; an empty role is not shown.
 const TEAM = [
   { name: "Aarav Anand", photo: aarav.url, role: "" },
@@ -180,9 +177,6 @@ function AboutPage() {
           <p className="mt-5 opacity-80">Have a story, a recipe, a song or a word that only your family remembers? Add it to the archive.</p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <Button asChild size="lg"><Link to="/echoes">Share a memory</Link></Button>
-            <Button asChild size="lg" variant="outline" className="border-parchment/40 bg-transparent text-parchment hover:bg-parchment/10 hover:text-parchment">
-              <a href={`mailto:${CONTACT_EMAIL}`}>Contact the team</a>
-            </Button>
           </div>
         </FadeUp>
       </section>
