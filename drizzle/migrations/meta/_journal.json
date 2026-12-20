@@ -141,6 +141,13 @@
       "when": 1797765484300,
       "tag": "0019_secure_generated_trail_checkins",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797772006928,
+      "tag": "0020_add_verified_allergen_evidence",
+      "breakpoints": true
     }
   ]
 }

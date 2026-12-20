@@ -724,6 +724,7 @@ export type Database = {
       heritage_sites: {
         Row: {
           accessible: boolean | null
+          allergen_tags: string[] | null
           avg_visit_minutes: number | null
           best_time_of_day: string | null
           category: string
@@ -755,6 +756,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           accessible?: boolean | null
+          allergen_tags?: string[] | null
           avg_visit_minutes?: number | null
           best_time_of_day?: string | null
           category?: string
@@ -785,6 +787,7 @@ export type Database = {
         }
         Update: {
           accessible?: boolean | null
+          allergen_tags?: string[] | null
           avg_visit_minutes?: number | null
           best_time_of_day?: string | null
           category?: string

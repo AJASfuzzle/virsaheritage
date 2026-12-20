@@ -161,6 +161,15 @@ export const updateProfile = createServerFn({ method: "POST" })
   });
 
 // ============ Posts ============
+export const getEchoSubmissionPermissions = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data, error } = await context.supabase.from("user_roles").select("role").eq("user_id", context.userId);
+    if (error) throw new Error("Echoes publishing permissions could not be checked.");
+    const roles = new Set((data ?? []).map((row) => row.role));
+    return { isAdmin: roles.has("admin"), isVerifiedArtisan: roles.has("verified_artisan") };
+  });
+
 export const createPost = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: {
@@ -174,6 +183,7 @@ export const createPost = createServerFn({ method: "POST" })
     tags?: string[];
     submitToLibrary?: boolean;
     status?: "draft" | "published";
+    postType?: "artisan_story" | "traveller_post";
   }) =>
     z.object({
       title: z.string().max(140).optional(),
@@ -186,6 +196,7 @@ export const createPost = createServerFn({ method: "POST" })
       tags: z.array(z.string().max(40)).max(15).optional(),
       submitToLibrary: z.boolean().optional(),
       status: z.enum(["draft", "published"]).default("published"),
+      postType: z.enum(["artisan_story", "traveller_post"]).default("traveller_post"),
     }).parse(input)
   )
   .handler(async ({ data, context }) => {
@@ -203,6 +214,7 @@ export const createPost = createServerFn({ method: "POST" })
       .insert({
         author_id: userId,
         status: data.status,
+        post_type: data.postType,
         title: data.title ?? null,
         caption: data.caption ?? null,
         story: data.story ?? null,
@@ -215,10 +227,10 @@ export const createPost = createServerFn({ method: "POST" })
         submitted_to_library: !!data.submitToLibrary,
         submitted_to_library_at: data.submitToLibrary ? new Date().toISOString() : null,
       })
-      .select("id")
+      .select("id, moderation_status, post_type")
       .single();
     if (error) throw new Error(error.message);
-    return { id: post.id };
+    return { id: post.id, moderationStatus: post.moderation_status, postType: post.post_type };
   });
 
 export const deletePost = createServerFn({ method: "POST" })
@@ -493,7 +505,7 @@ export const listPublishedEchoes = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     const sb = publicClient();
     let query = sb.from("echo_published_feed").select("*", { count: "exact" })
-      .order("created_at", { ascending: false }).order("id");
+      .order("featured", { ascending: false }).order("created_at", { ascending: false }).order("id");
     if (data.authorId) query = query.eq("author_id", data.authorId);
     if (data.category && data.category !== "All") query = query.in("category", echoCategories(data.category));
     if (data.search) {
@@ -522,6 +534,63 @@ export const getEchoAuthor = createServerFn({ method: "GET" })
     const { data: authors, error } = await publicClient().rpc("echo_public_authors");
     if (error) throw new Error(error.message);
     return (authors ?? []).find((a) => a.id === data.authorId) ?? null;
+  });
+
+export const getEchoReviewQueue = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data: roleRows, error: roleError } = await context.supabase.from("user_roles").select("role").eq("user_id", context.userId);
+    if (roleError) throw new Error("Review permissions could not be checked.");
+    if (!(roleRows ?? []).some((row) => row.role === "admin")) return { authorized: false, posts: [] };
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: posts, error } = await supabaseAdmin.from("echo_posts").select("id, author_id, title, caption, story, media, media_type, category, state, location, tags, created_at, post_type, moderation_status, featured")
+      .in("moderation_status", ["pending", "approved"]).order("moderation_status", { ascending: true }).order("created_at", { ascending: false }).limit(100);
+    if (error) throw new Error("Pending Echoes could not be loaded.");
+    const signedPaths = (posts ?? []).flatMap((post) => (Array.isArray(post.media) ? post.media : []).flatMap((item: any, mediaIndex: number) =>
+      typeof item?.path === "string" && isOwnedEchoStoragePath(item.path, post.author_id)
+        ? [{ postId: post.id, mediaIndex, path: item.path, type: item.type === "video" ? "video" : "image" }]
+        : []));
+    const { data: signed } = signedPaths.length
+      ? await supabaseAdmin.storage.from(BUCKET).createSignedUrls(signedPaths.map((item) => item.path), SIGNED_URL_TTL)
+      : { data: [] };
+    return {
+      authorized: true,
+      posts: (posts ?? []).map((post) => ({
+        ...post,
+        media: safeMedia(post.media),
+        media_signed: signedPaths.flatMap((item) => {
+          if (item.postId !== post.id) return [];
+          const result = signed?.find((entry) => entry.path === item.path);
+          return result?.signedUrl ? [{ url: result.signedUrl, type: item.type }] : [];
+        }),
+      })),
+    };
+  });
+
+export const reviewEchoSubmission = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ postId: z.string().uuid(), decision: z.enum(["approved", "rejected"]) }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { data: roleRows, error: roleError } = await context.supabase.from("user_roles").select("role").eq("user_id", context.userId);
+    if (roleError || !(roleRows ?? []).some((row) => row.role === "admin")) throw new Error("Only administrators can review Echoes.");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: post, error } = await supabaseAdmin.from("echo_posts").update({ moderation_status: data.decision })
+      .eq("id", data.postId).eq("moderation_status", "pending").select("id").maybeSingle();
+    if (error || !post) throw new Error("This Echo is no longer waiting for review.");
+    return { ok: true };
+  });
+
+export const setEchoFeatured = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ postId: z.string().uuid(), featured: z.boolean() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { data: roleRows, error: roleError } = await context.supabase.from("user_roles").select("role").eq("user_id", context.userId);
+    if (roleError || !(roleRows ?? []).some((row) => row.role === "admin")) throw new Error("Only administrators can feature Echoes.");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin.from("echo_posts").update({ featured: data.featured }).eq("id", data.postId);
+    if (error) throw new Error("This Echo could not be updated.");
+    return { ok: true };
   });
 
 export const listMyEchoes = createServerFn({ method: "GET" }).middleware([requireSupabaseAuth])

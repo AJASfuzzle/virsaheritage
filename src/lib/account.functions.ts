@@ -7,7 +7,7 @@ import { isOwnedEchoStoragePath } from "@/lib/echoes-media";
 async function archiveUserEchoes(admin: any, userId: string, keptPaths: Set<string>) {
   const pageSize = 400;
   for (let offset = 0; ; offset += pageSize) {
-    const { data: posts, error } = await admin.from("echo_posts").select("id,author_id,status,title,caption,story,media,media_type,category,state,location,tags,created_at,likes_count,comments_count,saves_count,submitted_to_library,submitted_to_library_at")
+    const { data: posts, error } = await admin.from("echo_posts").select("id,author_id,status,moderation_status,title,caption,story,media,media_type,category,state,location,tags,created_at,likes_count,comments_count,saves_count,submitted_to_library,submitted_to_library_at")
       .eq("author_id", userId).order("id").range(offset, offset + pageSize - 1);
     if (error) throw new Error("Could not prepare public Echoes for account removal.");
     const prepared = (posts ?? []).map((post: EchoToArchive) => archivePublishedEcho(post, userId)).filter(Boolean);

@@ -36,6 +36,7 @@ import { Route as TrailsPlanRouteImport } from './routes/trails.plan'
 import { Route as AuthenticatedEchoesDashboardRouteImport } from './routes/_authenticated/echoes.dashboard'
 import { Route as AuthenticatedEchoesNewRouteImport } from './routes/_authenticated/echoes.new'
 import { Route as AuthenticatedEchoesProfileRouteImport } from './routes/_authenticated/echoes.profile'
+import { Route as AuthenticatedEchoesReviewRouteImport } from './routes/_authenticated/echoes.review'
 import { Route as AuthenticatedEchoesSavedRouteImport } from './routes/_authenticated/echoes.saved'
 import { Route as AuthenticatedEchoesSettingsRouteImport } from './routes/_authenticated/echoes.settings'
 import { Route as ApiPublicVirsaCamRouteImport } from './routes/api/public/virsa-cam'
@@ -180,6 +181,12 @@ const AuthenticatedEchoesProfileRoute =
     path: '/echoes/profile',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedEchoesReviewRoute =
+  AuthenticatedEchoesReviewRouteImport.update({
+    id: '/echoes/review',
+    path: '/echoes/review',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedEchoesSavedRoute =
   AuthenticatedEchoesSavedRouteImport.update({
     id: '/echoes/saved',
@@ -246,6 +253,7 @@ export interface FileRoutesByFullPath {
   '/echoes/dashboard': typeof AuthenticatedEchoesDashboardRoute
   '/echoes/new': typeof AuthenticatedEchoesNewRoute
   '/echoes/profile': typeof AuthenticatedEchoesProfileRoute
+  '/echoes/review': typeof AuthenticatedEchoesReviewRoute
   '/echoes/saved': typeof AuthenticatedEchoesSavedRoute
   '/echoes/settings': typeof AuthenticatedEchoesSettingsRoute
   '/api/public/virsa-cam': typeof ApiPublicVirsaCamRoute
@@ -279,6 +287,7 @@ export interface FileRoutesByTo {
   '/echoes/dashboard': typeof AuthenticatedEchoesDashboardRoute
   '/echoes/new': typeof AuthenticatedEchoesNewRoute
   '/echoes/profile': typeof AuthenticatedEchoesProfileRoute
+  '/echoes/review': typeof AuthenticatedEchoesReviewRoute
   '/echoes/saved': typeof AuthenticatedEchoesSavedRoute
   '/echoes/settings': typeof AuthenticatedEchoesSettingsRoute
   '/api/public/virsa-cam': typeof ApiPublicVirsaCamRoute
@@ -316,6 +325,7 @@ export interface FileRoutesById {
   '/_authenticated/echoes/dashboard': typeof AuthenticatedEchoesDashboardRoute
   '/_authenticated/echoes/new': typeof AuthenticatedEchoesNewRoute
   '/_authenticated/echoes/profile': typeof AuthenticatedEchoesProfileRoute
+  '/_authenticated/echoes/review': typeof AuthenticatedEchoesReviewRoute
   '/_authenticated/echoes/saved': typeof AuthenticatedEchoesSavedRoute
   '/_authenticated/echoes/settings': typeof AuthenticatedEchoesSettingsRoute
   '/api/public/virsa-cam': typeof ApiPublicVirsaCamRoute
@@ -353,6 +363,7 @@ export interface FileRouteTypes {
     | '/echoes/dashboard'
     | '/echoes/new'
     | '/echoes/profile'
+    | '/echoes/review'
     | '/echoes/saved'
     | '/echoes/settings'
     | '/api/public/virsa-cam'
@@ -386,6 +397,7 @@ export interface FileRouteTypes {
     | '/echoes/dashboard'
     | '/echoes/new'
     | '/echoes/profile'
+    | '/echoes/review'
     | '/echoes/saved'
     | '/echoes/settings'
     | '/api/public/virsa-cam'
@@ -422,6 +434,7 @@ export interface FileRouteTypes {
     | '/_authenticated/echoes/dashboard'
     | '/_authenticated/echoes/new'
     | '/_authenticated/echoes/profile'
+    | '/_authenticated/echoes/review'
     | '/_authenticated/echoes/saved'
     | '/_authenticated/echoes/settings'
     | '/api/public/virsa-cam'
@@ -643,6 +656,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedEchoesProfileRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/echoes/review': {
+      id: '/_authenticated/echoes/review'
+      path: '/echoes/review'
+      fullPath: '/echoes/review'
+      preLoaderRoute: typeof AuthenticatedEchoesReviewRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/echoes/saved': {
       id: '/_authenticated/echoes/saved'
       path: '/echoes/saved'
@@ -701,6 +721,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedEchoesDashboardRoute: typeof AuthenticatedEchoesDashboardRoute
   AuthenticatedEchoesNewRoute: typeof AuthenticatedEchoesNewRoute
   AuthenticatedEchoesProfileRoute: typeof AuthenticatedEchoesProfileRoute
+  AuthenticatedEchoesReviewRoute: typeof AuthenticatedEchoesReviewRoute
   AuthenticatedEchoesSavedRoute: typeof AuthenticatedEchoesSavedRoute
   AuthenticatedEchoesSettingsRoute: typeof AuthenticatedEchoesSettingsRoute
   AuthenticatedEchoesEditPostIdRoute: typeof AuthenticatedEchoesEditPostIdRoute
@@ -712,6 +733,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedEchoesDashboardRoute: AuthenticatedEchoesDashboardRoute,
   AuthenticatedEchoesNewRoute: AuthenticatedEchoesNewRoute,
   AuthenticatedEchoesProfileRoute: AuthenticatedEchoesProfileRoute,
+  AuthenticatedEchoesReviewRoute: AuthenticatedEchoesReviewRoute,
   AuthenticatedEchoesSavedRoute: AuthenticatedEchoesSavedRoute,
   AuthenticatedEchoesSettingsRoute: AuthenticatedEchoesSettingsRoute,
   AuthenticatedEchoesEditPostIdRoute: AuthenticatedEchoesEditPostIdRoute,

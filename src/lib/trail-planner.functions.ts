@@ -56,7 +56,7 @@ async function loadPlannerPlaces(): Promise<PlannerPlace[]> {
   for (let offset = 0; ; offset += PAGE_SIZE) {
     const { data, error } = await supabaseAdmin
       .from("heritage_sites")
-      .select("id, trail_slug, stop_index, name, place, lat, lng, category, state, district, tags, offbeat_score, avg_visit_minutes, best_time_of_day, weekly_off_days, opening_hours_note, dietary_tags, cuisine_tags, spice_level, price_band, accessible, shopping_categories, verified, source_kind, short_heritage_note, local_phrase_id")
+      .select("id, trail_slug, stop_index, name, place, lat, lng, category, state, district, tags, offbeat_score, avg_visit_minutes, best_time_of_day, weekly_off_days, opening_hours_note, dietary_tags, allergen_tags, cuisine_tags, spice_level, price_band, accessible, shopping_categories, verified, source_kind, short_heritage_note, local_phrase_id, coin_reward, radius_m")
       .order("trail_slug", { ascending: true })
       .order("stop_index", { ascending: true })
       .range(offset, offset + PAGE_SIZE - 1);
@@ -86,6 +86,7 @@ async function loadPlannerPlaces(): Promise<PlannerPlace[]> {
       weeklyOffDays: row.weekly_off_days ?? [],
       openingHoursNote: row.opening_hours_note,
       dietaryTags: row.dietary_tags ?? [],
+      allergenTags: row.allergen_tags,
       cuisineTags: row.cuisine_tags ?? [],
       spiceLevel: row.spice_level,
       priceBand: row.price_band,
@@ -278,7 +279,7 @@ export const getMyGeneratedTrail = createServerFn({ method: "GET" })
 export const listMyGeneratedTrails = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const { data: trails, error } = await context.supabase.from("generated_trails").select("id, title, tagline, status, start_date, end_date, created_at, daily_summaries").eq("user_id", context.userId).order("created_at", { ascending: false }).limit(50);
+    const { data: trails, error } = await context.supabase.from("generated_trails").select("id, title, tagline, status, answers, start_date, end_date, created_at, daily_summaries").eq("user_id", context.userId).order("created_at", { ascending: false }).limit(50);
     if (error) throw new Error("Your saved trails could not be loaded.");
     const ids = (trails ?? []).map((trail) => trail.id);
     const { data: progress } = ids.length ? await context.supabase.from("generated_trail_progress").select("trail_id, status").eq("user_id", context.userId).in("trail_id", ids) : { data: [] };
@@ -293,6 +294,21 @@ export const listMyGeneratedTrails = createServerFn({ method: "GET" })
       statesById.set(stop.trail_id, list);
     }
     return (trails ?? []).map((trail) => ({ ...trail, progressStatus: progressById.get(trail.id) ?? trail.status, states: [...(statesById.get(trail.id) ?? [])] }));
+  });
+
+export const getGeneratedTrailEchoContext = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ trailId: z.string().uuid(), stopId: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { data: trail, error: trailError } = await context.supabase
+      .from("generated_trails").select("id, title").eq("id", data.trailId).eq("user_id", context.userId).maybeSingle();
+    if (trailError || !trail) return null;
+    const { data: stop, error: stopError } = await context.supabase
+      .from("generated_trail_stops")
+      .select("id, trail_id, place:heritage_sites(name, place, state)")
+      .eq("id", data.stopId).eq("trail_id", trail.id).maybeSingle();
+    if (stopError || !stop?.place) return null;
+    return { trailId: trail.id, trailTitle: trail.title, stopId: stop.id, stopName: stop.place.name, place: stop.place.place, state: stop.place.state };
   });
 
 export const startGeneratedTrail = createServerFn({ method: "POST" })

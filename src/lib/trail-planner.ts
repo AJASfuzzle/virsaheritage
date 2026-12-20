@@ -55,6 +55,7 @@ export type PlannerPlace = {
   weeklyOffDays: string[];
   openingHoursNote: string | null;
   dietaryTags: string[];
+  allergenTags: string[] | null;
   cuisineTags: string[];
   spiceLevel: string | null;
   priceBand: number | null;
@@ -151,16 +152,54 @@ function normalized(value: string) {
 
 function scorePlace(place: PlannerPlace, answers: TripAnswers): number {
   let score = place.verified ? 2 : 0;
-  const tags = new Set(place.tags.map(normalized));
+  const tags = place.tags.map(normalized);
   for (const vibe of answers.vibes) {
     const key = normalized(vibe.replace(/ and /g, " "));
-    if (tags.has(key) || tags.some((tag) => tag.includes(key) || key.includes(tag))) score += 4;
+    if (tags.includes(key) || tags.some((tag) => tag.includes(key) || key.includes(tag))) score += 4;
   }
   if (answers.recognition === "Hidden gems only" && place.offbeatScore !== null) score += place.offbeatScore * 10;
   if (answers.recognition === "Iconic highlights" && place.offbeatScore !== null) score += (1 - place.offbeatScore) * 4;
   if (answers.accessibilityFlag && place.accessible === true) score += 8;
   if (answers.shoppingCategories.some((category) => place.shoppingCategories.map(normalized).includes(normalized(category)))) score += 5;
   return score;
+}
+
+const FOOD_CATEGORIES = new Set(["restaurant", "street_food", "cafe", "experience"]);
+const SHOPPING_CATEGORIES = new Set(["artisan", "workshop", "market"]);
+
+function isFoodPlace(place: PlannerPlace) {
+  return FOOD_CATEGORIES.has(normalized(place.category).replaceAll(" ", "_"))
+    || place.cuisineTags.length > 0 || place.dietaryTags.length > 0;
+}
+
+function isShoppingPlace(place: PlannerPlace, requested: string[]) {
+  const category = normalized(place.category).replaceAll(" ", "_");
+  return SHOPPING_CATEGORIES.has(category)
+    && (requested.length === 0 || requested.some((item) => place.shoppingCategories.map(normalized).includes(normalized(item))));
+}
+
+function foodPlaceMatches(place: PlannerPlace, answers: TripAnswers) {
+  if (!isFoodPlace(place)) return true;
+  const diets = answers.diets.filter((diet) => diet !== "No preference").map((diet) => ({
+    "Non-vegetarian": "nonveg", Eggetarian: "egg", Vegetarian: "vegetarian", Vegan: "vegan",
+    Jain: "jain", Halal: "halal", Pescatarian: "pescatarian",
+  }[diet] ?? normalized(diet)));
+  const recordedDiets = place.dietaryTags.map(normalized);
+  if (diets.length && !diets.some((diet) => recordedDiets.includes(diet))) return false;
+  const requestedCuisines = answers.cuisines.filter((cuisine) => cuisine !== "Surprise me").map(normalized);
+  const recordedCuisines = place.cuisineTags.map(normalized);
+  if (requestedCuisines.length && !requestedCuisines.some((cuisine) => recordedCuisines.includes(cuisine))) return false;
+  const requestedAllergens = [
+    ...answers.allergies.filter((allergen) => allergen !== "Other").map(normalized),
+    ...(answers.allergyOther.trim() ? [normalized(answers.allergyOther)] : []),
+  ];
+  if (answers.allergies.includes("Other") && !answers.allergyOther.trim()) return false;
+  if (requestedAllergens.length) {
+    if (place.allergenTags === null) return false;
+    const recordedAllergens = place.allergenTags.map(normalized);
+    if (requestedAllergens.some((allergen) => recordedAllergens.some((recorded) => recorded.includes(allergen) || allergen.includes(recorded)))) return false;
+  }
+  return true;
 }
 
 function chooseStates(places: PlannerPlace[], answers: TripAnswers): string[] {
@@ -221,13 +260,23 @@ export function buildTrailPreview(places: PlannerPlace[], answers: TripAnswers, 
   let candidates = places.filter((place) => place.state && knownStateSet.has(normalized(place.state)));
   if (answers.accessibilityFlag) candidates = candidates.filter((place) => place.accessible !== false);
 
+  const requestedFoodPreferences = answers.diets.some((diet) => diet !== "No preference")
+    || answers.cuisines.some((cuisine) => cuisine !== "Surprise me")
+    || answers.allergies.length > 0 || !!answers.allergyOther.trim();
+  if (requestedFoodPreferences) {
+    const foodPlaces = candidates.filter(isFoodPlace);
+    candidates = candidates.filter((place) => foodPlaceMatches(place, answers));
+    if (!foodPlaces.some((place) => foodPlaceMatches(place, answers))) {
+      warnings.push("No mapped food stop has verified diet, cuisine, and allergen details that match every selected restriction; no food match is claimed.");
+    }
+  }
+
   if (answers.recognition === "Hidden gems only" && candidates.every((place) => place.offbeatScore === null)) {
     warnings.push("Hidden-gem ratings have not been verified for these places; the archive order is used instead.");
   }
-  if (answers.diets.some((diet) => diet !== "No preference") || answers.cuisines.length || answers.allergies.length || answers.allergyOther) {
-    const foodPlaces = candidates.filter((place) => place.category !== "heritage_site");
-    const hasDietEvidence = foodPlaces.some((place) => place.dietaryTags.length > 0 && place.cuisineTags.length > 0);
-    if (!hasDietEvidence) warnings.push("Verified restaurant, cuisine, dietary, and allergy details are not in the current catalogue, so no food stops are claimed as a match.");
+  if ((answers.allergies.length > 0 || !!answers.allergyOther.trim())
+    && candidates.some((place) => isFoodPlace(place) && place.allergenTags === null)) {
+    warnings.push("Some food stops lack verified allergen records and were excluded from this itinerary.");
   }
   if (answers.accessibilityFlag && candidates.some((place) => place.accessible === null)) {
     warnings.push("Accessibility details are not recorded for some places; confirm access locally before travelling.");
@@ -235,6 +284,10 @@ export function buildTrailPreview(places: PlannerPlace[], answers: TripAnswers, 
 
   if (answers.shoppingCategories.length && !candidates.some((place) => place.shoppingCategories.length)) {
     warnings.push("Shopping categories and market closing days are not verified in the current catalogue.");
+  }
+  if ((answers.shoppingCategories.length || answers.vibes.includes("Shopping and markets"))
+    && !candidates.some((place) => isShoppingPlace(place, answers.shoppingCategories))) {
+    warnings.push("No mapped market, artisan, or workshop record matches your shopping choices, so no shopping stop is invented.");
   }
   if (candidates.some((place) => !place.verified)) {
     warnings.push("Some VIRSA archive locations are not independently verified; confirm current details locally.");
@@ -258,8 +311,11 @@ export function buildTrailPreview(places: PlannerPlace[], answers: TripAnswers, 
 
   for (let dayNumber = 1; dayNumber <= daysCount; dayNumber += 1) {
     const dayCandidates = candidates.filter((place) => !used.has(place.id));
-    const dayState = dayCandidates[0]?.state ?? null;
-    const sameState = dayState ? dayCandidates.filter((place) => place.state === dayState) : [];
+    const shoppingDay = answers.shoppingDays.includes(dayNumber)
+      || (answers.shoppingDays.length === 0 && dayNumber === 1 && answers.vibes.includes("Shopping and markets"));
+    const dayPool = shoppingDay ? dayCandidates.filter((place) => isShoppingPlace(place, answers.shoppingCategories)) : dayCandidates;
+    const dayState = dayPool[0]?.state ?? null;
+    const sameState = dayState ? dayPool.filter((place) => place.state === dayState) : [];
     let order = nearestFirst(sameState, dayNumber === 1 ? answers.startCity : "");
     order = order.slice(0, maxPerDay);
     let travelTotalKm = 0;

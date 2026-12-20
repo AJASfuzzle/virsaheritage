@@ -19,7 +19,7 @@ export const Route = createFileRoute("/api/echo-media")({
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         let objectPath: string | null = null;
         let mediaKind: string | null = null;
-        const { data: original } = await supabaseAdmin.from("echo_posts").select("author_id,media,status").eq("id", postId).eq("status", "published").maybeSingle();
+        const { data: original } = await supabaseAdmin.from("echo_posts").select("author_id,media,status,moderation_status").eq("id", postId).eq("status", "published").eq("moderation_status", "approved").maybeSingle();
         if (original) {
           const item = Array.isArray(original.media) ? (original.media as any[])[index] : null;
           if (item && original.author_id && typeof item.path === "string" && isOwnedEchoStoragePath(item.path, original.author_id)) {

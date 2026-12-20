@@ -18,7 +18,7 @@ function place(id: string, state: string, lat: number, lng: number): PlannerPlac
     id, trailSlug: "test", stopIndex: Number(id), name: `Stop ${id}`, place: state,
     lat, lng, category: "heritage_site", state, district: null, tags: [], offbeatScore: null,
     avgVisitMinutes: null, bestTimeOfDay: null, weeklyOffDays: [], openingHoursNote: null,
-    dietaryTags: [], cuisineTags: [], spiceLevel: null, priceBand: null, accessible: null,
+    dietaryTags: [], allergenTags: null, cuisineTags: [], spiceLevel: null, priceBand: null, accessible: null,
     shoppingCategories: [], verified: false, sourceKind: "virsa_archive", shortHeritageNote: null,
     localPhraseId: null, imageUrl: null, curatedBlurb: null,
   };
@@ -45,6 +45,22 @@ describe("VIRSA trip planner rules", () => {
       ...answers, diets: ["Jain"], cuisines: ["South Indian"],
     });
     expect(result.warnings.some((warning) => warning.includes("dietary, and allergy details"))).toBe(true);
+  });
+
+  it("filters food stops against recorded diets, cuisine and known allergens without removing heritage sites", () => {
+    const food = {
+      ...place("2", "Tamil Nadu", 10.1, 78.1),
+      category: "restaurant", dietaryTags: ["vegan"], cuisineTags: ["South Indian"], allergenTags: [],
+    };
+    const allergenUnknown = { ...food, id: "3", allergenTags: null };
+    const request = {
+      ...answers, diets: ["Vegan"], cuisines: ["South Indian"], allergies: ["Nuts"],
+    };
+    const matching = buildTrailPreview([place("1", "Tamil Nadu", 10, 78), food, allergenUnknown], request);
+    const ids = matching.days.flatMap((day) => day.stops.map((stop) => stop.place.id));
+    expect(ids).toContain("1");
+    expect(ids).toContain("2");
+    expect(ids).not.toContain("3");
   });
 
   it("uses great-circle distance and completes only after at least one required stop", () => {

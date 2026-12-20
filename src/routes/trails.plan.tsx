@@ -127,6 +127,8 @@ function TrailPlannerPage() {
   const [otherCity, setOtherCity] = useState("");
   const [formError, setFormError] = useState("");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const viewedStep = useRef<number | null>(null);
+  const finished = useRef(false);
   const reducedMotion = useReducedMotion();
 
   const loadCatalog = useServerFn(getPlannerCatalog);
@@ -153,6 +155,21 @@ function TrailPlannerPage() {
     if (!hydrated) return;
     try { window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ answers, step, preview })); } catch { /* storage may be disabled */ }
   }, [answers, step, preview, hydrated]);
+
+  useEffect(() => {
+    if (!hydrated || viewedStep.current === step) return;
+    viewedStep.current = step;
+    window.__lovableEvents?.track?.("project.trail_planner_step_viewed", { step: step + 1 });
+  }, [hydrated, step]);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    const onPageHide = () => {
+      if (!finished.current) window.__lovableEvents?.track?.("project.trail_planner_abandoned", { last_step: step + 1 });
+    };
+    window.addEventListener("pagehide", onPageHide);
+    return () => window.removeEventListener("pagehide", onPageHide);
+  }, [hydrated, step]);
 
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
 
@@ -185,6 +202,7 @@ function TrailPlannerPage() {
 
   const autoAdvance = (field: keyof TripAnswers, value: string) => {
     choose(field, value);
+    window.__lovableEvents?.track?.("project.trail_planner_step_answered", { step: step + 1 });
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => moveTo(step + 1), reducedMotion ? 0 : 350);
   };
@@ -210,6 +228,7 @@ function TrailPlannerPage() {
     if (step === 8) setAnswers((current) => ({ ...current, transport: "Mix of everything" }));
     if (step === 9) setAnswers((current) => ({ ...current, diets: ["No preference"], cuisines: ["Surprise me"], allergies: [] }));
     if (step === 10) setAnswers((current) => ({ ...current, translationLanguage: "en", addLocalPhraseAudio: false }));
+    window.__lovableEvents?.track?.("project.trail_planner_step_answered", { step: step + 1 });
     setPreview(null);
     moveTo(step + 1);
   };
@@ -240,6 +259,7 @@ function TrailPlannerPage() {
           saveTrail({ data: { answers } }),
           new Promise((resolve) => setTimeout(resolve, Math.max(0, 6000 - (Date.now() - started)))),
         ]);
+        finished.current = true;
         try { window.sessionStorage.removeItem(STORAGE_KEY); } catch { /* ignore */ }
         await navigate({ to: "/trails/my/$id", params: { id: saved.id } });
       } else {
@@ -401,6 +421,7 @@ function TrailPlannerPage() {
               if (step === 1 && !answers.states.length && !answers.suggestStates) return setFormError("Choose a state or ask VIRSA to suggest one.");
               if (step === 2 && !validateTripDates(answers.startDate, answers.endDate)) return setFormError("Choose future dates for a trip of 1–21 days.");
               if (step === 4 && answers.vibes.length > 3) return setFormError("Choose up to three vibes.");
+              window.__lovableEvents?.track?.("project.trail_planner_step_answered", { step: step + 1 });
               moveTo(step + 1);
             }} className="gap-2">Next <ArrowRight size={15} /></Button>}</div>
               : preview && !user ? <Link to="/auth" search={{ mode: "signin", redirect: "/trails/plan" }} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-full gradient-ember px-5 text-sm font-medium text-primary-foreground"><span>Sign in to save this trail</span><ArrowRight size={15} /></Link>

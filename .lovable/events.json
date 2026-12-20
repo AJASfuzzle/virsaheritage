@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "events": {
+    "project.trail_planner_abandoned": {
+      "event_schema_version": 1,
+      "description": "A visitor left the personal trail planner before saving a trail.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "last_step": {
+            "maximum": 12,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "last_step"
+        ],
+        "type": "object"
+      }
+    },
+    "project.trail_planner_step_answered": {
+      "event_schema_version": 1,
+      "description": "A visitor completed a question screen and moved forward in the personal trail planner.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "step": {
+            "maximum": 11,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "step"
+        ],
+        "type": "object"
+      }
+    },
+    "project.trail_planner_step_viewed": {
+      "event_schema_version": 1,
+      "description": "A visitor viewed a question or recap screen in the personal trail planner.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "step": {
+            "maximum": 12,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "step"
+        ],
+        "type": "object"
+      }
+    }
+  }
+}

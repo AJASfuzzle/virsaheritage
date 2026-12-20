@@ -4,6 +4,7 @@ export type EchoToArchive = {
   id: string;
   author_id: string;
   status: string;
+  moderation_status: string;
   title: string | null;
   caption: string | null;
   story: string | null;
@@ -22,7 +23,7 @@ export type EchoToArchive = {
 };
 
 export function archivePublishedEcho(post: EchoToArchive, ownerId: string) {
-  if (post.status !== "published" || post.author_id !== ownerId) return null;
+  if (post.status !== "published" || post.moderation_status !== "approved" || post.author_id !== ownerId) return null;
   const media = Array.isArray(post.media) ? post.media : [];
   const publicMedia = media.map((item: any) => ({
     type: item?.type === "video" ? "video" : "image",

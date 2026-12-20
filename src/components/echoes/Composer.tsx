@@ -1,5 +1,5 @@
-import { useRef, useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { motion } from "framer-motion";
 import { Upload, X, Image as ImageIcon, Film, Sparkles, Loader2 } from "lucide-react";
@@ -10,7 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
-import { createPost } from "@/lib/echoes.functions";
+import { createPost, getEchoSubmissionPermissions } from "@/lib/echoes.functions";
 import { checkEchoUpload } from "@/lib/echoes-media";
 
 const CATEGORIES = [
@@ -26,11 +26,37 @@ const STATES = [
 ];
 
 type PickedMedia = { file: File; preview: string; type: "image" | "video"; path?: string };
+export type EchoTripContext = { trailId: string; trailTitle: string; stopId: string; stopName: string; place: string; state: string | null };
 
-export function Composer({ onPosted }: { onPosted?: (id: string) => void }) {
+async function compressEchoImage(file: File): Promise<File> {
+  if (!file.type.startsWith("image/") || typeof createImageBitmap === "undefined") return file;
+  let bitmap: ImageBitmap | null = null;
+  try {
+    bitmap = await createImageBitmap(file);
+    if (file.size <= 1_000_000 && Math.max(bitmap.width, bitmap.height) <= 1920) return file;
+    const scale = Math.min(1, 1920 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const context = canvas.getContext("2d");
+    if (!context) return file;
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/webp", 0.82));
+    if (!blob || !blob.type.startsWith("image/")) return file;
+    return new File([blob], `${file.name.replace(/\.[^.]+$/, "")}.${blob.type === "image/webp" ? "webp" : "png"}`, { type: blob.type, lastModified: file.lastModified });
+  } catch {
+    return file;
+  } finally {
+    bitmap?.close();
+  }
+}
+
+export function Composer({ onPosted, tripContext }: { onPosted?: (result: { id: string; moderationStatus: string; postType: string }) => void; tripContext?: EchoTripContext | null }) {
   const { user } = useAuth();
   const qc = useQueryClient();
   const create = useServerFn(createPost);
+  const permissions = useServerFn(getEchoSubmissionPermissions);
+  const { data: publishPermissions } = useQuery({ queryKey: ["echo-submission-permissions", user?.id], queryFn: () => permissions(), enabled: !!user, staleTime: 60_000 });
 
   const [files, setFiles] = useState<PickedMedia[]>([]);
   const [title, setTitle] = useState("");
@@ -41,9 +67,17 @@ export function Composer({ onPosted }: { onPosted?: (id: string) => void }) {
   const [location, setLocation] = useState("");
   const [tagsInput, setTagsInput] = useState("");
   const [submitToLib, setSubmitToLib] = useState(false);
+  const [postType, setPostType] = useState<"artisan_story" | "traveller_post">("traveller_post");
   const [uploading, setUploading] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const nextStatus = useRef<"draft" | "published">("published");
+
+  useEffect(() => {
+    if (!tripContext) return;
+    setTitle((current) => current || `A moment at ${tripContext.stopName}`);
+    setLocation((current) => current || tripContext.place);
+    setTagsInput((current) => current || [`trail:${tripContext.trailTitle}`, `stop:${tripContext.stopName}`].join(", "));
+  }, [tripContext]);
 
   const reset = () => {
     files.forEach((f) => URL.revokeObjectURL(f.preview));
@@ -85,10 +119,11 @@ export function Composer({ onPosted }: { onPosted?: (id: string) => void }) {
       const uploaded: Array<{ path: string; type: "image" | "video" }> = [];
       try {
         for (const f of files) {
-          const checked = checkEchoUpload(f.file.type, f.file.size);
+          const compressed = f.type === "image" ? await compressEchoImage(f.file) : f.file;
+          const checked = checkEchoUpload(compressed.type, compressed.size);
           if (!checked.ok) throw new Error("One of the selected files is no longer valid.");
           const path = `${user.id}/${crypto.randomUUID()}.${checked.extension}`;
-          const { error } = await supabase.storage.from("echoes-media").upload(path, f.file, {
+          const { error } = await supabase.storage.from("echoes-media").upload(path, compressed, {
             cacheControl: "3600",
             upsert: false,
             contentType: f.file.type,
@@ -98,7 +133,8 @@ export function Composer({ onPosted }: { onPosted?: (id: string) => void }) {
         }
         setUploading(false);
 
-        const tags = tagsInput.split(/[,\s]+/).map((t) => t.replace(/^#/, "").trim()).filter(Boolean).slice(0, 15);
+        const contextTags = tripContext ? [`trail:${tripContext.trailTitle}`, `stop:${tripContext.stopName}`] : [];
+        const tags = [...new Set([...contextTags, ...tagsInput.split(/[,\s]+/).map((t) => t.replace(/^#/, "").trim()).filter(Boolean)])].slice(0, 15);
         return await create({
           data: {
             title: title.trim() || undefined,
@@ -111,6 +147,7 @@ export function Composer({ onPosted }: { onPosted?: (id: string) => void }) {
             tags,
             submitToLibrary: submitToLib,
             status: nextStatus.current,
+            postType,
           },
         });
       } catch (error) {
@@ -121,12 +158,14 @@ export function Composer({ onPosted }: { onPosted?: (id: string) => void }) {
         throw error;
       }
     },
-    onSuccess: (res: any) => {
-      toast.success(nextStatus.current === "draft" ? "Draft saved" : "Echo published");
+    onSuccess: (res: { id: string; moderationStatus: string; postType: string }) => {
+      if (nextStatus.current === "draft") toast.success("Draft saved");
+      else if (res.moderationStatus === "pending") toast.success("Submitted for review", { description: "Your traveller story will appear on Echoes after moderation." });
+      else toast.success("Echo published");
       qc.invalidateQueries({ queryKey: ["echoes-feed"] });
       qc.invalidateQueries({ queryKey: ["library-echoes"] });
       reset();
-      onPosted?.(res.id);
+      onPosted?.(res);
     },
     onError: (err: any) => {
       setUploading(false);
@@ -157,6 +196,8 @@ export function Composer({ onPosted }: { onPosted?: (id: string) => void }) {
           <h2 className="mt-1 font-display text-2xl sm:text-3xl">A memory worth carrying forward</h2>
         </div>
       </div>
+      {tripContext && <p className="mt-4 rounded-xl border border-primary/20 bg-primary/5 p-3 text-xs text-muted-foreground">From your trail <strong className="text-foreground">{tripContext.trailTitle}</strong> · {tripContext.stopName}. The trail and stop are added as tags.</p>}
+      {publishPermissions?.isAdmin || publishPermissions?.isVerifiedArtisan ? <fieldset className="mt-5 grid gap-2 sm:grid-cols-2"><legend className="mb-2 text-sm font-medium">What are you sharing?</legend><label className={`cursor-pointer rounded-xl border p-3 text-sm ${postType === "traveller_post" ? "border-primary/50 bg-primary/8" : "border-border bg-background/30"}`}><input className="mr-2 accent-primary" type="radio" name="echo-post-type" value="traveller_post" checked={postType === "traveller_post"} onChange={() => setPostType("traveller_post")} />Traveller moment<span className="mt-1 block pl-6 text-xs text-muted-foreground">Sent for review before it appears publicly.</span></label><label className={`cursor-pointer rounded-xl border p-3 text-sm ${postType === "artisan_story" ? "border-primary/50 bg-primary/8" : "border-border bg-background/30"}`}><input className="mr-2 accent-primary" type="radio" name="echo-post-type" value="artisan_story" checked={postType === "artisan_story"} onChange={() => setPostType("artisan_story")} />Artisan story<span className="mt-1 block pl-6 text-xs text-muted-foreground">For verified artisans and administrators.</span></label></fieldset> : <p className="mt-4 text-xs text-muted-foreground">Traveller stories are reviewed before appearing publicly. Artisan stories are reserved for verified artisans.</p>}
 
       {/* media picker */}
       <div className="mt-5">

@@ -26,6 +26,8 @@ export type EchoPost = {
   comments_count: number;
   saves_count: number;
   submitted_to_library: boolean;
+  featured?: boolean;
+  post_type?: "artisan_story" | "traveller_post";
   created_at: string;
   liked_by_me: boolean;
   saved_by_me: boolean;
@@ -137,6 +139,7 @@ export function PostCard({ post, currentUserId, onAuthorSearch, browse = false }
             <LibraryIcon className="h-3 w-3" /> In Library
           </span>
         )}
+        {post.featured && <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-[10px] uppercase tracking-[0.18em] text-primary">✦ Featured</span>}
       </header>
 
       {/* media or text */}
