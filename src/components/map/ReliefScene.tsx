@@ -7,13 +7,9 @@ import { reliefStates, projectPoint, focusFrame, regionCentroid, REGIONS, type R
 import { TERRAIN_BOUNDS, SLAB, decodeDem, densifyRing, elevationY, sampleMetres, subdivide, terrainUv, type Dem } from './terrain';
 import demAsset from '@/assets/india-dem.png.asset.json';
 import terrainAsset from '@/assets/india-terrain.jpg.asset.json';
-import { STOP_ICON } from '@/components/guide/StopBits';
-import { STOP_TYPE_LABEL, type StopType } from '@/lib/guide-trails';
 
 export type ReliefHandle = { zoom: (factor: number) => void; reset: () => void; locate: (lat: number, lng: number) => void; fit: (points: Array<{ lat: number; lng: number }>) => void };
 export type MapRouteStop = { id: string; name: string; lat: number; lng: number; stopOrder: number; dayNumber: number; imageUrl?: string | null };
-export type MapGuideStop = { id: string; name: string; lat: number; lng: number; stopOrder: number; type: StopType };
-export type MapGuideSegment = [{ lat: number; lng: number }, { lat: number; lng: number }];
 export type MapRegionStatus = 'locked' | 'assigned' | 'in_progress' | 'completed';
 type Props = {
   selected: string | null; hovered: string | null; region: Region;
@@ -22,8 +18,6 @@ type Props = {
   userPos: { lat: number; lng: number } | null;
   signedIn: boolean; completedStates: string[]; regionStatuses: Partial<Record<string, MapRegionStatus>>;
   routeStops: MapRouteStop[]; selectedRouteStopId: string | null; onRouteStopSelect: (stop: MapRouteStop) => void;
-  guideStops: MapGuideStop[]; guideSegments: MapGuideSegment[]; selectedGuideStopId: string | null;
-  onGuideStopSelect: (id: string) => void; onGuideCluster: () => void;
 };
 function useTerrain() {
   const [terrain, setTerrain] = useState<{ dem: Dem; map: Texture } | null>(null);
@@ -181,43 +175,6 @@ function RouteOverlay({ stops, dem, selectedStopId, controls, onSelect }: {
             {start ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2c-4.1 0-7.4 3.1-7.4 7.1 0 4.7 7.4 12.5 7.4 12.5s7.4-7.8 7.4-12.5c0-4-3.3-7.1-7.4-7.1Z" fill="currentColor"/><circle cx="12" cy="9.3" r="2.7" fill="#f6e8d7"/></svg> : !closeView && stop.clusterSize > 1 ? stop.clusterSize : stop.stopOrder}
           </button>
           {closeView && stop.imageUrl && <div className="relief-route-preview"><img src={stop.imageUrl} alt="" width={112} height={63} loading="lazy"/><span>{stop.name}</span></div>}
-        </Html>
-      </group>;
-    })}
-  </>;
-}
-
-/** Guide-trail stops: one icon per stop type in the Hidden Gems colour, lines only where both ends are mapped. */
-function GuideOverlay({ stops, segments, dem, selectedId, controls, onSelect, onCluster }: {
-  stops: MapGuideStop[]; segments: MapGuideSegment[]; dem: Dem; selectedId: string | null; controls: RefObject<OrbitControlsImpl | null>;
-  onSelect: (id: string) => void; onCluster: () => void;
-}) {
-  const { camera } = useThree();
-  const [closeView, setCloseView] = useState(false);
-  const closeViewRef = useRef(false);
-  useFrame(() => {
-    const next = !!controls.current && camera.position.distanceTo(controls.current.target) < 7;
-    if (next !== closeViewRef.current) { closeViewRef.current = next; setCloseView(next); }
-  });
-  const place = useMemo(() => (lng: number, lat: number) => {
-    const [x, z] = projectPoint(lng, lat);
-    return new Vector3(x, SLAB + elevationY(sampleMetres(dem, lng, lat)) + 0.3, z);
-  }, [dem]);
-  const lines = useMemo(() => segments.map(([from, to]) => [place(from.lng, from.lat), place(to.lng, to.lat)] as [Vector3, Vector3]), [segments, place]);
-  const first = stops[0];
-  if (!first) return null;
-  if (!closeView) return <group position={place(first.lng, first.lat)}>
-    <Html center zIndexRange={[60, 0]}>
-      <button type="button" className="relief-guide-pin relief-guide-cluster" aria-label={`Hidden Gems: ${stops.length} trail stops. Zoom in`} title="Hidden Gems trail stops" onClick={(event) => { event.stopPropagation(); onCluster(); }}>{stops.length}</button>
-    </Html>
-  </group>;
-  return <>
-    {lines.map((points, index) => <Line key={index} points={points} color="#4fd1b0" lineWidth={2} transparent opacity={0.95} />)}
-    {stops.map((stop) => {
-      const Icon = STOP_ICON[stop.type];
-      return <group key={stop.id} position={place(stop.lng, stop.lat)}>
-        <Html center zIndexRange={[60, 0]}>
-          <button type="button" className={`relief-guide-pin${selectedId === stop.id ? " is-selected" : ""}`} aria-label={`${STOP_TYPE_LABEL[stop.type]}: ${stop.name}`} title={stop.name} onClick={(event) => { event.stopPropagation(); onSelect(stop.id); }}><Icon aria-hidden="true" /></button>
         </Html>
       </group>;
     })}
@@ -382,7 +339,6 @@ function World(props: Props) {
     {terrain && <Surroundings dem={terrain.dem} map={terrain.map} />}
     {terrain && reliefStates.map(state => <StateShape key={state.name} state={state} dem={terrain.dem} map={terrain.map} active={props.selected === state.name} hovered={props.hovered === state.name} muted={props.region !== 'All India' && props.region !== state.region} locked={props.signedIn && !props.completedStates.includes(state.name)} groupRef={group => { if (group) groups.current.set(state.name, group); else groups.current.delete(state.name); }} onSelect={props.onSelect} onHover={props.onHover} />)}
     {terrain && props.routeStops.length > 0 && <RouteOverlay stops={props.routeStops} dem={terrain.dem} selectedStopId={props.selectedRouteStopId} controls={controls} onSelect={props.onRouteStopSelect} />}
-    {terrain && props.guideStops.length > 0 && <GuideOverlay stops={props.guideStops} segments={props.guideSegments} dem={terrain.dem} selectedId={props.selectedGuideStopId} controls={controls} onSelect={props.onGuideStopSelect} onCluster={props.onGuideCluster} />}
     <OrbitControls ref={controls} makeDefault enableDamping dampingFactor={0.08} minDistance={1.7} maxDistance={100} maxPolarAngle={Math.PI * 0.46} minPolarAngle={0.15} zoomSpeed={0.7} onStart={() => { flight.current = null; }} />
   </>;
 }

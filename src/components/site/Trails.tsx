@@ -3,7 +3,6 @@ import { ArrowRight, Clock, Coins, Footprints, MapPin, MountainSnow, Sparkles } 
 import { useNavigate } from "@tanstack/react-router";
 import { Link } from "@tanstack/react-router";
 import { trails, type Trail } from "@/lib/trails-data";
-import { GUIDE_TRAILS } from "@/lib/guide-trails";
 
 
 export function Trails() {
@@ -36,14 +35,6 @@ export function Trails() {
       {/* Vertical list */}
       <div className="mx-auto mt-6 max-w-6xl px-3 sm:px-5">
         <div className="flex flex-col gap-6">
-          {GUIDE_TRAILS.map((guide) => (
-            <Link key={guide.slug} to="/trails/guide/$slug" params={{ slug: guide.slug }} className="block rounded-3xl glass p-6 ring-1 ring-primary/25 shadow-lg transition hover:ring-primary/50">
-              <p className="text-[10px] uppercase tracking-[0.28em] text-primary">Hidden Gems · {guide.city} · {guide.days} days</p>
-              <h2 className="mt-2 font-display text-3xl">{guide.title}</h2>
-              <p className="mt-2 max-w-2xl text-sm text-muted-foreground">{guide.tagline}</p>
-              <span className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-primary">Open trail <ArrowRight className="h-4 w-4" /></span>
-            </Link>
-          ))}
           {trails.map((trail, i) => (
             <TrailCard
               key={trail.slug}
