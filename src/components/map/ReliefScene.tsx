@@ -57,6 +57,13 @@ function StateShape({ state, dem, map, active, hovered, muted, locked, groupRef,
   state: typeof reliefStates[number]; dem: Dem; map: Texture; active: boolean; hovered: boolean; muted: boolean; locked: boolean;
   groupRef: (group: Group | null) => void; onSelect: Props['onSelect']; onHover: Props['onHover'];
 }) {
+  const lockAmount = useRef(locked ? 1 : 0);
+  const lockUniform = useRef<{ value: number } | null>(null);
+  useFrame((_, delta) => {
+    const target = locked ? 1 : 0;
+    lockAmount.current += (target - lockAmount.current) * (1 - Math.exp(-delta * 4));
+    if (lockUniform.current) lockUniform.current.value = lockAmount.current;
+  });
   const { geometry, borders } = useMemo(() => {
     const pos: number[] = [], nor: number[] = [], uv: number[] = [], col: number[] = [], line: number[] = [];
     for (const ring of state.rings) {
@@ -96,7 +103,15 @@ function StateShape({ state, dem, map, active, hovered, muted, locked, groupRef,
       onPointerOver={e => { e.stopPropagation(); onHover(state.name); }}
       onPointerOut={() => onHover(null)}
       onClick={e => { e.stopPropagation(); if (e.delta < 5) onSelect(active ? null : state.name); }}>
-      <meshStandardMaterial vertexColors map={locked ? null : map} color={active ? '#ffffff' : hovered ? '#f4f4f4' : muted || locked ? '#777b82' : '#dcdcdc'} roughness={0.9} metalness={0} />
+      <meshStandardMaterial vertexColors map={map} color={active ? '#ffffff' : hovered ? '#f4f4f4' : muted ? '#777b82' : '#dcdcdc'} roughness={0.9} metalness={0}
+        onBeforeCompile={(shader) => {
+          const uniform = { value: lockAmount.current };
+          shader.uniforms["uVirsaLockedDesaturation"] = uniform;
+          lockUniform.current = uniform;
+          shader.fragmentShader = shader.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uVirsaLockedDesaturation;")
+            .replace("#include <map_fragment>", `#include <map_fragment>\nfloat virsaLockedLuma = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(virsaLockedLuma), uVirsaLockedDesaturation);`);
+        }}
+        customProgramCacheKey={() => "virsa-state-lock-desaturation-v1"} />
     </mesh>
     <lineSegments geometry={borders}><lineBasicMaterial color={active ? '#fff0c4' : '#fff6e0'} transparent opacity={active ? 0.9 : 0.32} /></lineSegments>
   </group>;
@@ -123,14 +138,7 @@ function Surroundings({ dem, map }: { dem: Dem; map: Texture }) {
   return <mesh geometry={geometry} receiveShadow><meshStandardMaterial vertexColors map={map} color="#565a66" roughness={1} metalness={0} /></mesh>;
 }
 
-function RegionBadge({ name, position, status }: { name: string; position: [number, number, number]; status: MapRegionStatus }) {
-  return <Html position={position} center zIndexRange={[28, 0]}>
-    <span className={`relief-region-badge relief-region-${status}`} aria-label={`${name}: ${status.replace("_", " ")}`}>
-      <svg viewBox="0 0 24 24" aria-hidden="true">{status === "completed" ? <path d="m5 12 4 4L19 6" /> : <path d="M6 10V7a6 6 0 0 1 12 0v3M5 10h14v11H5z" />}</svg>
-      <span>{name}</span>
-    </span>
-  </Html>;
-}
+const REGION_BADGE_POINTS = REGIONS.filter((name) => name !== "All India").map((name) => ({ name, point: regionCentroid(name) }));
 
 function RouteOverlay({ stops, dem, selectedStopId, controls, onSelect }: {
   stops: MapRouteStop[]; dem: Dem; selectedStopId: string | null; controls: RefObject<OrbitControlsImpl | null>; onSelect: Props["onRouteStopSelect"];
@@ -183,6 +191,9 @@ function World(props: Props) {
   const reduced = useRef(false);
   const terrain = useTerrain();
   const drawn = useRef(0);
+  const regionNodes = useRef(new Map<string, HTMLSpanElement>());
+  const regionBadgeStatuses = useRef(new Map<string, MapRegionStatus>());
+  const regionProjection = useMemo(() => new Vector3(), []);
   function fly(target: Vector3, distance: number) {
     if (!controls.current) return;
     flight.current = { from: camera.position.clone(), to: target.clone().add(new Vector3(0, distance * 0.72, distance * 0.7)), fromTarget: controls.current.target.clone(), toTarget: target, elapsed: 0 };
@@ -247,6 +258,29 @@ function World(props: Props) {
     Object.assign(user.style, { position: 'absolute', zIndex: '13', display: 'none' }); host.append(user); userNode.current = user;
     return () => { user.remove(); userNode.current = null; };
   }, [gl]);
+  useEffect(() => {
+    const host = gl.domElement.parentElement;
+    if (!host || !props.signedIn) return;
+    const overlay = document.createElement("div");
+    overlay.className = "relief-region-overlay";
+    overlay.setAttribute("role", "group");
+    overlay.setAttribute("aria-label", "Personal trail region statuses");
+    for (const { name } of REGION_BADGE_POINTS) {
+      const badge = document.createElement("span");
+      badge.className = "relief-region-badge relief-region-locked";
+      badge.setAttribute("aria-label", `${name}: locked`);
+      badge.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10V7a6 6 0 0 1 12 0v3M5 10h14v11H5z" /></svg><span></span>';
+      badge.lastElementChild!.textContent = name;
+      overlay.append(badge);
+      regionNodes.current.set(name, badge);
+    }
+    host.append(overlay);
+    return () => {
+      overlay.remove();
+      regionNodes.current.clear();
+      regionBadgeStatuses.current.clear();
+    };
+  }, [gl, props.signedIn]);
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05);
     for (const state of reliefStates) {
@@ -276,6 +310,22 @@ function World(props: Props) {
       userNode.current.style.display = props.userPos ? 'block' : 'none';
       if (props.userPos) { const [x,z] = projectPoint(props.userPos.lng, props.userPos.lat); projected.set(x,1.1,z).project(camera); userNode.current.style.transform = `translate(${(projected.x+1)*size.width/2-7}px, ${(1-projected.y)*size.height/2-7}px)`; }
     }
+    for (const { name, point: [x, z] } of REGION_BADGE_POINTS) {
+      const badge = regionNodes.current.get(name);
+      if (!badge) continue;
+      regionProjection.set(x, 1.4, z).project(camera);
+      const px = (regionProjection.x + 1) * size.width / 2;
+      const py = (1 - regionProjection.y) * size.height / 2;
+      const visible = regionProjection.z > -1 && regionProjection.z < 1 && px >= 0 && px <= size.width && py >= 0 && py <= size.height;
+      badge.style.display = visible ? "inline-flex" : "none";
+      badge.style.transform = `translate3d(${px}px, ${py}px, 0) translate(-50%, -50%)`;
+      const status = props.regionStatuses[name] ?? "locked";
+      if (regionBadgeStatuses.current.get(name) !== status) {
+        badge.className = `relief-region-badge relief-region-${status}`;
+        badge.setAttribute("aria-label", `${name}: ${status.replace("_", " ")}`);
+        regionBadgeStatuses.current.set(name, status);
+      }
+    }
     gl.domElement.parentElement?.setAttribute('data-camera-moving', String(!!flight.current));
     // Ready only after the terrain itself has been drawn.
     if (terrain && !ready.current && ++drawn.current > 2) { ready.current = true; gl.domElement.parentElement?.setAttribute('data-scene-ready', 'true'); props.onReady(); }
@@ -288,7 +338,6 @@ function World(props: Props) {
     <mesh rotation-x={-Math.PI / 2} receiveShadow><planeGeometry args={[260, 260]} /><meshStandardMaterial color="#0b1a36" roughness={0.9} metalness={0} /></mesh>
     {terrain && <Surroundings dem={terrain.dem} map={terrain.map} />}
     {terrain && reliefStates.map(state => <StateShape key={state.name} state={state} dem={terrain.dem} map={terrain.map} active={props.selected === state.name} hovered={props.hovered === state.name} muted={props.region !== 'All India' && props.region !== state.region} locked={props.signedIn && !props.completedStates.includes(state.name)} groupRef={group => { if (group) groups.current.set(state.name, group); else groups.current.delete(state.name); }} onSelect={props.onSelect} onHover={props.onHover} />)}
-    {props.signedIn && REGIONS.filter((name) => name !== "All India").map((name) => { const [x, z] = regionCentroid(name); return <RegionBadge key={name} name={name} position={[x, 1.4, z]} status={props.regionStatuses[name] ?? "locked"} />; })}
     {terrain && props.routeStops.length > 0 && <RouteOverlay stops={props.routeStops} dem={terrain.dem} selectedStopId={props.selectedRouteStopId} controls={controls} onSelect={props.onRouteStopSelect} />}
     <OrbitControls ref={controls} makeDefault enableDamping dampingFactor={0.08} minDistance={1.7} maxDistance={100} maxPolarAngle={Math.PI * 0.46} minPolarAngle={0.15} zoomSpeed={0.7} onStart={() => { flight.current = null; }} />
   </>;

@@ -168,7 +168,9 @@ const FOOD_CATEGORIES = new Set(["restaurant", "street_food", "cafe", "experienc
 const SHOPPING_CATEGORIES = new Set(["artisan", "workshop", "market"]);
 
 function isFoodPlace(place: PlannerPlace) {
-  return FOOD_CATEGORIES.has(normalized(place.category).replaceAll(" ", "_"))
+  const placeText = normalized(`${place.name} ${place.place}`);
+  const visiblyFoodRelated = /\b(restaurant|food|cooking|cookery|chai|cafe|café|sweets?|dessert|street[- ]food|stall)\b/.test(placeText);
+  return visiblyFoodRelated || FOOD_CATEGORIES.has(normalized(place.category).replaceAll(" ", "_"))
     || place.cuisineTags.length > 0 || place.dietaryTags.length > 0;
 }
 

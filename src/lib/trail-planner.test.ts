@@ -41,10 +41,12 @@ describe("VIRSA trip planner rules", () => {
   });
 
   it("does not claim dietary suitability when the catalogue has no verified meal data", () => {
-    const result = buildTrailPreview([place("1", "Tamil Nadu", 10, 78)], {
+    const cookingClass = { ...place("1", "Tamil Nadu", 10, 78), name: "Chettinad Cooking Class" };
+    const result = buildTrailPreview([cookingClass], {
       ...answers, diets: ["Jain"], cuisines: ["South Indian"],
     });
-    expect(result.warnings.some((warning) => warning.includes("dietary, and allergy details"))).toBe(true);
+    expect(result.warnings.some((warning) => warning.includes("no food match is claimed"))).toBe(true);
+    expect(result.days.flatMap((day) => day.stops).some((stop) => stop.place.id === cookingClass.id)).toBe(false);
   });
 
   it("filters food stops against recorded diets, cuisine and known allergens without removing heritage sites", () => {

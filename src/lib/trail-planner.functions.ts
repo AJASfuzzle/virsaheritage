@@ -274,7 +274,7 @@ export const getMyGeneratedTrail = createServerFn({ method: "GET" })
     const { data: progress } = await context.supabase.from("generated_trail_progress").select("status, started_at, completed_at").eq("trail_id", trail.id).eq("user_id", context.userId).maybeSingle();
     const { data: checkins } = await context.supabase.from("generated_trail_checkins").select("stop_id, checked_at").eq("user_id", context.userId).in("stop_id", (stops ?? []).map((stop) => stop.id));
     const enrichedStops = (stops ?? []).map((stop) => {
-      if (!stop.place) return stop;
+      if (!stop.place) return { ...stop, place: null };
       const sourceTrail = getTrail(stop.place.trail_slug);
       const imageUrl = sourceTrail?.stops[stop.place.stop_index]?.imageUrl ?? sourceTrail?.coverImage ?? null;
       return { ...stop, place: { ...stop.place, image_url: imageUrl } };

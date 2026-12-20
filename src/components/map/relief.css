@@ -32,6 +32,8 @@
 .relief-region-assigned { color: #f1c47a; }
 .relief-region-in_progress { color: #f3a978; }
 .relief-region-completed { color: #8ed3b2; border-color: #8ed3b277; }
+@keyframes relief-unlock-away { 0% { opacity: 1; transform: scale(1); } 70% { opacity: .8; transform: scale(1.08); } 100% { opacity: 0; transform: scale(.2); } }
+.relief-region-completed { animation: relief-unlock-away 1.2s ease-out forwards; }
 .relief-route-stop { display: grid; width: 24px; height: 24px; place-items: center; border: 1px solid #f5efe4; border-radius: 50%; background: #b86f3e; color: white; box-shadow: 0 3px 10px #0009; font: 700 10px/1 var(--font-sans); cursor: pointer; transition: transform .18s ease, box-shadow .18s ease; }
 .relief-route-stop:hover, .relief-route-stop:focus-visible, .relief-route-stop.is-selected { transform: scale(1.2); box-shadow: 0 0 0 4px #f4c66b55, 0 4px 14px #000b; outline: 2px solid #f4c66b; outline-offset: 3px; }
 .relief-route-stop svg { width: 22px; height: 22px; }
@@ -49,5 +51,5 @@
 .relief-status-chip-in_progress { background: #f3a97820; color: #be6037; }
 .relief-status-chip-completed { background: #8ed3b220; color: #3a8967; }
 .relief-status-chip-locked { background: #88888818; color: #8a8b90; }
-@media (prefers-reduced-motion: reduce) { .relief-route-start { animation: none; } .relief-route-stop { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .relief-route-start { animation: none; } .relief-route-stop { transition: none; } .relief-region-completed { animation: none; opacity: 0; } }
 @media (max-width: 640px) { .relief-stage { min-height: 560px; height: 72vh; } .relief-state-panel { top: auto; left: 10px; right: 10px; bottom: 65px; width: auto; max-height: 42%; } .relief-state-cover { display: none; } .relief-state-content { padding: 15px 18px; } .relief-state-close { position: sticky; float: right; margin: 10px; } .relief-hint { left: auto; right: 16px; transform: none; font-size: 8px; letter-spacing: .1em; } }

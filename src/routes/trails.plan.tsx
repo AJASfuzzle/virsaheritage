@@ -79,8 +79,12 @@ function tripDays(start: string, end: string) {
   return Number.isFinite(from) && Number.isFinite(to) && to >= from ? Math.floor((to - from) / 86_400_000) + 1 : 0;
 }
 
-function outlinePath(ring: Array<[number, number]>) {
-  return ring.map(([lng, lat], index) => `${index ? "L" : "M"}${lng},${38 - lat}`).join(" ") + " Z";
+function outlinePath(ring: number[][]) {
+  const points = ring.flatMap((point, index) => {
+    const lng = point[0], lat = point[1];
+    return lng === undefined || lat === undefined ? [] : [`${index ? "L" : "M"}${lng},${38 - lat}`];
+  });
+  return points.join(" ") + " Z";
 }
 
 function ToggleChip({ label, pressed, onClick, icon }: { label: string; pressed: boolean; onClick: () => void; icon?: string }) {
@@ -350,7 +354,7 @@ function TrailPlannerPage() {
       <label htmlFor="planner-city-search" className="sr-only">Search arrival cities</label><input id="planner-city-search" value={citySearch} onChange={(event) => setCitySearch(event.target.value)} placeholder="Search arrival cities" className="h-11 w-full rounded-xl border border-input bg-background/50 px-4 text-sm outline-none focus-visible:ring-2 focus-visible:ring-primary" />
       <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">{filteredCities.map((city, index) => <ChoiceCard key={city} icon={["🏙️", "🌊", "🛕", "🏛️", "🌳", "🌆", "🏰", "🌴", "🌿", "🪯", "🧭", "✍️"][index] ?? "📍"} label={city} selected={answers.startCity === city} onClick={() => { if (city === "Other") { choose("startCity", otherCity || "Other"); return; } autoAdvance("startCity", city); }} />)}</div>
       {filteredCities.length === 0 && <p className="mt-3 text-sm text-muted-foreground">No listed arrival city matches. Try “Other” or “Anywhere in my states”.</p>}
-      {answers.startCity === "Other" && <label className="mt-3 block text-sm">Arrival city<input value={otherCity} onChange={(event) => { setOtherCity(event.target.value); choose("startCity", event.target.value || "Other"); }} maxLength={100} className="mt-2 h-11 w-full rounded-xl border border-input bg-background/50 px-4" /></label>}
+      {(answers.startCity === "Other" || (otherCity !== "" && answers.startCity === otherCity)) && <label className="mt-3 block text-sm">Arrival city<input value={otherCity} onChange={(event) => { setOtherCity(event.target.value); choose("startCity", event.target.value || "Other"); }} maxLength={100} className="mt-2 h-11 w-full rounded-xl border border-input bg-background/50 px-4" /></label>}
       <p className="mt-3 text-xs text-muted-foreground">A map start marker uses a real VIRSA place when one matches. Otherwise, the first mapped stop becomes the starting point.</p>
     </>;
 
@@ -426,6 +430,7 @@ function TrailPlannerPage() {
             {currentQuestion ? <div className="flex flex-wrap items-center gap-2"><Button type="button" variant="ghost" onClick={surprise} disabled={loadingPlan} className="gap-2"><Sparkles size={15} /> Surprise me</Button>{step === 5 || step === 8 ? <span className="px-3 text-xs text-muted-foreground">Advancing…</span> : <Button type="button" onClick={() => {
               if (step === 1 && !answers.states.length && !answers.suggestStates) return setFormError("Choose a state or ask VIRSA to suggest one.");
               if (step === 2 && !validateTripDates(answers.startDate, answers.endDate)) return setFormError("Choose future dates for a trip of 1–21 days.");
+              if (step === 3 && answers.startCity === "Other") return setFormError("Add the arrival city name, or choose another city.");
               if (step === 4 && answers.vibes.length > 3) return setFormError("Choose up to three vibes.");
               window.__lovableEvents?.track?.("project.trail_planner_step_answered", { step: step + 1 });
               moveTo(step + 1);

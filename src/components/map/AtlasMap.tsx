@@ -13,7 +13,7 @@ import {
   Sparkles,
   X,
   Plus, Minus, RotateCcw, Maximize,
-  LockKeyhole, Focus, Route as RouteIcon,
+  Focus, Route as RouteIcon,
 } from "lucide-react";
 import { toast } from "sonner";
 import { ReliefScene, type ReliefHandle, type MapRouteStop, type MapRegionStatus } from "./ReliefScene";

@@ -545,7 +545,7 @@ export const getEchoReviewQueue = createServerFn({ method: "GET" })
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: posts, error } = await supabaseAdmin.from("echo_posts").select("id, author_id, title, caption, story, media, media_type, category, state, location, tags, created_at, post_type, moderation_status, featured")
-      .in("moderation_status", ["pending", "approved"]).order("moderation_status", { ascending: true }).order("created_at", { ascending: false }).limit(100);
+      .in("moderation_status", ["pending", "approved"]).order("moderation_status", { ascending: false }).order("created_at", { ascending: false }).limit(100);
     if (error) throw new Error("Pending Echoes could not be loaded.");
     const signedPaths = (posts ?? []).flatMap((post) => (Array.isArray(post.media) ? post.media : []).flatMap((item: any, mediaIndex: number) =>
       typeof item?.path === "string" && isOwnedEchoStoragePath(item.path, post.author_id)
