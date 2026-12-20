@@ -140,6 +140,7 @@ export function PostCard({ post, currentUserId, onAuthorSearch, browse = false }
           </span>
         )}
         {post.featured && <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-[10px] uppercase tracking-[0.18em] text-primary">✦ Featured</span>}
+        {post.post_type === "artisan_story" && <span className="inline-flex items-center gap-1 rounded-full bg-accent/15 px-2.5 py-1 text-[10px] uppercase tracking-[0.15em] text-accent">Artisan story</span>}
       </header>
 
       {/* media or text */}

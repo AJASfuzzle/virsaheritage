@@ -41,10 +41,10 @@ function safeMedia(media: unknown) {
   }));
 }
 
-async function signMedia(sb: Sb, postId: string, authorId: string | null, status: string, media: unknown, userId?: string): Promise<Array<{ url: string; type: string }>> {
+async function signMedia(sb: Sb, postId: string, authorId: string | null, status: string, media: unknown, userId?: string, moderationStatus = "approved"): Promise<Array<{ url: string; type: string }>> {
   const items = Array.isArray(media) ? media : [];
   if (!items.length) return [];
-  if (status === "published") return items.map((m: any, index) => ({ url: echoMediaProxyUrl(postId, index), type: m.type === "video" ? "video" : "image" }));
+  if (status === "published" && moderationStatus === "approved") return items.map((m: any, index) => ({ url: echoMediaProxyUrl(postId, index), type: m.type === "video" ? "video" : "image" }));
   if (!authorId || !userId || authorId !== userId) return [];
   const paths = items.map((m: any) => m.path).filter((path: unknown): path is string => typeof path === "string" && isOwnedEchoStoragePath(path, authorId));
   if (!paths.length) return [];
@@ -298,7 +298,7 @@ export const listFeed = createServerFn({ method: "GET" })
       withAuthors.map(async (p: any) => ({
         ...p,
         media: safeMedia(p.media),
-        media_signed: await signMedia(supabase as unknown as Sb, p.id, p.author_id, p.status, p.media, userId),
+        media_signed: await signMedia(supabase as unknown as Sb, p.id, p.author_id, p.status, p.media, userId, p.moderation_status),
         liked_by_me: likedSet.has(p.id),
         saved_by_me: savedSet.has(p.id),
       }))
@@ -328,7 +328,7 @@ export const getPost = createServerFn({ method: "GET" })
     return {
       ...authors[0],
       media: safeMedia(post.media),
-      media_signed: await signMedia(supabase as unknown as Sb, post.id, post.author_id, post.status, post.media, userId),
+      media_signed: await signMedia(supabase as unknown as Sb, post.id, post.author_id, post.status, post.media, userId, post.moderation_status),
       liked_by_me: !!liked.data,
       saved_by_me: !!saved.data,
     };
@@ -401,7 +401,7 @@ export const listSaved = createServerFn({ method: "GET" })
       withAuthors.map(async (p: any) => ({
         ...p,
         media: safeMedia(p.media),
-        media_signed: await signMedia(supabase as unknown as Sb, p.id, p.author_id, p.status, p.media, userId),
+        media_signed: await signMedia(supabase as unknown as Sb, p.id, p.author_id, p.status, p.media, userId, p.moderation_status),
         liked_by_me: false,
         saved_by_me: true,
       }))
@@ -496,7 +496,7 @@ async function publicAuthors(sb: Sb, posts: any[]) {
       avatar = post.author_id && isOwnedEchoStoragePath(avatar, post.author_id) ? echoAvatarProxyUrl(post.author_id) : null;
     }
     return { ...post, is_anonymous_archive: !post.author_id, media: safeMedia(post.media), author: author ? { ...author, avatar_url: avatar } : null,
-      media_signed: await signMedia(sb, post.id, post.author_id, "published", post.media), liked_by_me: false, saved_by_me: false };
+      media_signed: await signMedia(sb, post.id, post.author_id, "published", post.media, undefined, "approved"), liked_by_me: false, saved_by_me: false };
   }));
 }
 
@@ -597,7 +597,7 @@ export const listMyEchoes = createServerFn({ method: "GET" }).middleware([requir
   .handler(async ({ context }) => {
     const { data, error } = await context.supabase.from("echo_posts").select("*").eq("author_id", context.userId).order("created_at", { ascending: false });
     if (error) throw new Error(error.message);
-    return await Promise.all((data ?? []).map(async (post) => ({ ...post, media: safeMedia(post.media), media_signed: await signMedia(context.supabase as unknown as Sb, post.id, post.author_id, post.status, post.media, context.userId) })));
+    return await Promise.all((data ?? []).map(async (post) => ({ ...post, media: safeMedia(post.media), media_signed: await signMedia(context.supabase as unknown as Sb, post.id, post.author_id, post.status, post.media, context.userId, post.moderation_status) })));
   });
 
 export const editEcho = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])

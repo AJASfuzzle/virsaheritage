@@ -178,12 +178,23 @@ function isShoppingPlace(place: PlannerPlace, requested: string[]) {
     && (requested.length === 0 || requested.some((item) => place.shoppingCategories.map(normalized).includes(normalized(item))));
 }
 
+function isMarketOpenOnDate(place: PlannerPlace, date: string) {
+  if (normalized(place.category) !== "market" || place.weeklyOffDays.length === 0) return true;
+  const weekday = new Intl.DateTimeFormat("en", { weekday: "long", timeZone: "UTC" }).format(new Date(`${date}T00:00:00.000Z`)).toLocaleLowerCase();
+  return !place.weeklyOffDays.some((closed) => {
+    const day = normalized(closed);
+    return day === weekday || day === weekday.slice(0, 3);
+  });
+}
+
 function foodPlaceMatches(place: PlannerPlace, answers: TripAnswers) {
   if (!isFoodPlace(place)) return true;
-  const diets = answers.diets.filter((diet) => diet !== "No preference").map((diet) => ({
-    "Non-vegetarian": "nonveg", Eggetarian: "egg", Vegetarian: "vegetarian", Vegan: "vegan",
-    Jain: "jain", Halal: "halal", Pescatarian: "pescatarian",
-  }[diet] ?? normalized(diet)));
+  const dietTerms: Record<string, string[]> = {
+    "Non-vegetarian": ["nonveg", "non-vegetarian"], Eggetarian: ["egg", "eggetarian"],
+    Vegetarian: ["vegetarian", "veg"], Vegan: ["vegan"], Jain: ["jain"],
+    Halal: ["halal"], Pescatarian: ["pescatarian"],
+  };
+  const diets = answers.diets.filter((diet) => diet !== "No preference").flatMap((diet) => dietTerms[diet] ?? [normalized(diet)]);
   const recordedDiets = place.dietaryTags.map(normalized);
   if (diets.length && !diets.some((diet) => recordedDiets.includes(diet))) return false;
   const requestedCuisines = answers.cuisines.filter((cuisine) => cuisine !== "Surprise me").map(normalized);
@@ -263,6 +274,8 @@ export function buildTrailPreview(places: PlannerPlace[], answers: TripAnswers, 
   const requestedFoodPreferences = answers.diets.some((diet) => diet !== "No preference")
     || answers.cuisines.some((cuisine) => cuisine !== "Surprise me")
     || answers.allergies.length > 0 || !!answers.allergyOther.trim();
+  const missingAllergenEvidence = (answers.allergies.length > 0 || !!answers.allergyOther.trim())
+    && candidates.some((place) => isFoodPlace(place) && place.allergenTags === null);
   if (requestedFoodPreferences) {
     const foodPlaces = candidates.filter(isFoodPlace);
     candidates = candidates.filter((place) => foodPlaceMatches(place, answers));
@@ -274,8 +287,7 @@ export function buildTrailPreview(places: PlannerPlace[], answers: TripAnswers, 
   if (answers.recognition === "Hidden gems only" && candidates.every((place) => place.offbeatScore === null)) {
     warnings.push("Hidden-gem ratings have not been verified for these places; the archive order is used instead.");
   }
-  if ((answers.allergies.length > 0 || !!answers.allergyOther.trim())
-    && candidates.some((place) => isFoodPlace(place) && place.allergenTags === null)) {
+  if (missingAllergenEvidence) {
     warnings.push("Some food stops lack verified allergen records and were excluded from this itinerary.");
   }
   if (answers.accessibilityFlag && candidates.some((place) => place.accessible === null)) {
@@ -307,13 +319,20 @@ export function buildTrailPreview(places: PlannerPlace[], answers: TripAnswers, 
   const parsedStart = Date.parse(`${answers.startDate}T00:00:00.000Z`);
   const plannedDays: PlannedDay[] = [];
   let previous: PlannerPlace | null = null;
+  let marketsSkippedForWeeklyClosure = false;
   const used = new Set<string>();
 
   for (let dayNumber = 1; dayNumber <= daysCount; dayNumber += 1) {
     const dayCandidates = candidates.filter((place) => !used.has(place.id));
+    const date = formatUtcDate(new Date(parsedStart + (dayNumber - 1) * 86_400_000));
     const shoppingDay = answers.shoppingDays.includes(dayNumber)
       || (answers.shoppingDays.length === 0 && dayNumber === 1 && answers.vibes.includes("Shopping and markets"));
-    const dayPool = shoppingDay ? dayCandidates.filter((place) => isShoppingPlace(place, answers.shoppingCategories)) : dayCandidates;
+    const shoppingPreference = answers.vibes.includes("Shopping and markets") || answers.shoppingCategories.length > 0;
+    const shoppingCandidates = dayCandidates.filter((place) => isShoppingPlace(place, answers.shoppingCategories));
+    if (shoppingDay && shoppingCandidates.length && !shoppingCandidates.some((place) => isMarketOpenOnDate(place, date))) marketsSkippedForWeeklyClosure = true;
+    const dayPool = shoppingDay
+      ? shoppingCandidates.filter((place) => isMarketOpenOnDate(place, date))
+      : shoppingPreference ? dayCandidates.filter((place) => !isShoppingPlace(place, answers.shoppingCategories)) : dayCandidates;
     const dayState = dayPool[0]?.state ?? null;
     const sameState = dayState ? dayPool.filter((place) => place.state === dayState) : [];
     let order = nearestFirst(sameState, dayNumber === 1 ? answers.startCity : "");
@@ -329,7 +348,6 @@ export function buildTrailPreview(places: PlannerPlace[], answers: TripAnswers, 
       previous = place;
     }
 
-    const date = formatUtcDate(new Date(parsedStart + (dayNumber - 1) * 86_400_000));
     let clock = RHYTHM_START_MINUTES[answers.dayRhythm];
     const stops = selected.map((place, index) => {
       const before = index > 0 ? selected[index - 1] : null;
@@ -364,6 +382,7 @@ export function buildTrailPreview(places: PlannerPlace[], answers: TripAnswers, 
   }
 
   if (!candidates.length) warnings.push("No mapped VIRSA stops are currently recorded for the selected state. No substitute venue has been invented.");
+  if (marketsSkippedForWeeklyClosure) warnings.push("A market recorded as closed on your selected shopping day was skipped; no alternate day was invented.");
   if (used.size < candidates.length) warnings.push("Some catalogue stops were left out to respect your pace and estimated travel-distance preference.");
 
   const title = selectedStates.length ? `${selectedStates.join(" & ")} · Your VIRSA Trail` : "Your VIRSA Trail";

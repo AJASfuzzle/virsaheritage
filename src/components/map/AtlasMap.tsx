@@ -13,9 +13,10 @@ import {
   Sparkles,
   X,
   Plus, Minus, RotateCcw, Maximize,
+  LockKeyhole, Focus, Route as RouteIcon,
 } from "lucide-react";
 import { toast } from "sonner";
-import { ReliefScene, type ReliefHandle } from "./ReliefScene";
+import { ReliefScene, type ReliefHandle, type MapRouteStop, type MapRegionStatus } from "./ReliefScene";
 import { reliefStates, REGIONS, containsPoint, type Region } from "./relief-data";
 import "./relief.css";
 import { listAllSites } from "@/lib/atlas.functions";
@@ -25,9 +26,16 @@ import { trails } from "@/lib/trails-data";
 import { unifiedAtlasPins } from "@/lib/atlas-pins";
 import { categoryStyles, heritageCategories, type HeritageCategory, type HeritageSite } from "@/lib/heritage-sites";
 import { HeritageSitePanel } from "@/components/site/HeritageAtlas";
+import { getMyGeneratedTrail, listMyGeneratedTrails } from "@/lib/trail-planner.functions";
 
 
 type Site = Awaited<ReturnType<typeof listAllSites>>[number];
+
+function tripStates(answers: unknown): string[] {
+  if (!answers || typeof answers !== "object" || Array.isArray(answers)) return [];
+  const states = (answers as Record<string, unknown>)["states"];
+  return Array.isArray(states) ? states.filter((state): state is string => typeof state === "string") : [];
+}
 
 type GeoConsent = "granted" | "denied" | "unset";
 
@@ -67,11 +75,16 @@ export function AtlasMap({ initialSiteId }: { initialSiteId?: string }) {
   const [userPos, setUserPos] = useState<{ lat: number; lng: number; accuracy: number } | null>(null);
   const [consent, setConsent] = useState<GeoConsent>(() => readConsent());
   const [pendingId, setPendingId] = useState<string | null>(null);
+  const [myTrailsOpen, setMyTrailsOpen] = useState(false);
+  const [activeGeneratedTrailId, setActiveGeneratedTrailId] = useState<string | null>(null);
+  const [selectedRouteStopId, setSelectedRouteStopId] = useState<string | null>(null);
 
   const { user } = useAuth();
   const fetchSites = useServerFn(listAllSites);
   const fetchState = useServerFn(getMyState);
   const checkIn = useServerFn(checkInAtSite);
+  const listGeneratedTrails = useServerFn(listMyGeneratedTrails);
+  const getGeneratedTrail = useServerFn(getMyGeneratedTrail);
   const qc = useQueryClient();
 
   const { data: sites = [] } = useQuery({
@@ -86,10 +99,48 @@ export function AtlasMap({ initialSiteId }: { initialSiteId?: string }) {
     enabled: !!user,
   });
 
+  const { data: myGeneratedTrails = [] } = useQuery({
+    queryKey: ["my-generated-trails", user?.id],
+    queryFn: () => listGeneratedTrails(),
+    enabled: !!user,
+    staleTime: 30_000,
+  });
+  const { data: activeGeneratedTrail } = useQuery({
+    queryKey: ["generated-trail-map", activeGeneratedTrailId, user?.id],
+    queryFn: () => getGeneratedTrail({ data: { trailId: activeGeneratedTrailId! } }),
+    enabled: !!user && !!activeGeneratedTrailId,
+  });
+
   const visitedIds = useMemo(
     () => new Set((state?.progress ?? []).map((p) => p.site_id)),
     [state]
   );
+
+  const completedStates = useMemo(() => [...new Set(myGeneratedTrails
+    .filter((trail) => trail.progressStatus === "completed")
+    .flatMap((trail) => tripStates(trail.answers)))], [myGeneratedTrails]);
+  const regionStatuses = useMemo(() => {
+    const result: Partial<Record<string, MapRegionStatus>> = {};
+    const priority: Record<MapRegionStatus, number> = { locked: 0, assigned: 1, in_progress: 2, completed: 3 };
+    for (const trail of myGeneratedTrails) {
+      const status: MapRegionStatus = trail.progressStatus === "completed" ? "completed" : trail.progressStatus === "in_progress" ? "in_progress" : "assigned";
+      for (const name of tripStates(trail.answers)) {
+        const regionName = reliefStates.find((item) => item.name === name)?.region;
+        if (regionName && priority[status] > priority[result[regionName] ?? "locked"]) result[regionName] = status;
+      }
+    }
+    return result;
+  }, [myGeneratedTrails]);
+  const routeStops: MapRouteStop[] = useMemo(() => (activeGeneratedTrail?.stops ?? []).flatMap((stop) => {
+    const place = stop.place;
+    if (!place || typeof place.lat !== "number" || typeof place.lng !== "number") return [];
+    return [{ id: stop.id, name: place.name, lat: place.lat, lng: place.lng, stopOrder: stop.stop_order, dayNumber: stop.day_number, imageUrl: place.image_url }];
+  }), [activeGeneratedTrail]);
+
+  useEffect(() => {
+    if (!activeGeneratedTrailId || !routeStops.length) return;
+    reliefApi.current?.fit(routeStops.map(({ lat, lng }) => ({ lat, lng })));
+  }, [activeGeneratedTrailId, routeStops]);
 
   const pins = useMemo(() => unifiedAtlasPins(sites), [sites]);
   const visiblePins = useMemo(() => pins.filter((pin) => (!activeCategory || pin.heritage?.category === activeCategory)
@@ -234,8 +285,21 @@ export function AtlasMap({ initialSiteId }: { initialSiteId?: string }) {
         <button onClick={() => setActiveCategory(null)} aria-pressed={!activeCategory} className={`rounded-full px-3.5 py-1.5 text-xs border border-border ${!activeCategory ? "bg-foreground text-background" : "bg-card text-foreground"}`}>All sites</button>
         {heritageCategories.map((category) => <button key={category} onClick={() => setActiveCategory(activeCategory === category ? null : category)} aria-pressed={activeCategory === category} className={`rounded-full px-3.5 py-1.5 text-xs border border-border ${activeCategory === category ? "bg-foreground text-background" : "bg-card text-foreground"}`}>{category}</button>)}
       </div>
+      {user && <div className="relative z-30 mb-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card/55 p-3">
+        <button type="button" aria-expanded={myTrailsOpen} onClick={() => setMyTrailsOpen((open) => !open)} className="inline-flex min-h-10 items-center gap-2 rounded-full border border-primary/25 bg-primary/8 px-4 text-sm text-primary hover:bg-primary/15">
+          <RouteIcon size={16}/> My trails <span className="rounded-full bg-background/70 px-2 py-0.5 text-xs">{myGeneratedTrails.length}</span>
+        </button>
+        <div className="flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-muted-foreground" aria-label="Trail region status legend">
+          {([['locked','Locked'],['assigned','Assigned'],['in_progress','In progress'],['completed','Completed']] as Array<[MapRegionStatus,string]>).map(([status,label]) => <span key={status} className={`inline-flex items-center gap-1.5 relief-legend-${status}`}><i aria-hidden="true"/>{label}</span>)}
+        </div>
+        {myTrailsOpen && <div className="absolute left-0 top-full mt-2 w-full max-w-lg overflow-hidden rounded-2xl border border-border bg-card p-3 shadow-2xl">
+          <div className="flex items-center justify-between"><h2 className="font-display text-xl">Your saved trails</h2><button type="button" aria-label="Close my trails" onClick={() => setMyTrailsOpen(false)} className="grid h-8 w-8 place-items-center rounded-full hover:bg-accent/20"><X size={15}/></button></div>
+          {!myGeneratedTrails.length ? <div className="mt-3 rounded-xl bg-background/45 p-4 text-sm text-muted-foreground">No personal trails yet. <Link to="/trails/plan" className="text-primary underline">Craft your first trail</Link></div> : <div className="mt-3 max-h-64 space-y-2 overflow-auto">{myGeneratedTrails.map((trail) => <button key={trail.id} type="button" onClick={() => { setActiveGeneratedTrailId(trail.id); setSelectedRouteStopId(null); setMyTrailsOpen(false); }} className={`w-full rounded-xl border p-3 text-left transition ${activeGeneratedTrailId === trail.id ? "border-primary/50 bg-primary/8" : "border-border bg-background/35 hover:bg-accent/15"}`}><span className="flex items-center justify-between gap-3"><span className="font-medium">{trail.title}</span><span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] uppercase tracking-wide relief-status-chip-${trail.progressStatus}`}>{trail.progressStatus.replace("_", " ")}</span></span><span className="mt-1 block text-xs text-muted-foreground">{trail.start_date} – {trail.end_date}{trail.states.length ? ` · ${trail.states.join(", ")}` : ""}</span></button>)}</div>}
+          {activeGeneratedTrailId && <button type="button" onClick={() => { setActiveGeneratedTrailId(null); setSelectedRouteStopId(null); }} className="mt-3 text-xs text-muted-foreground underline">Clear selected trail route</button>}
+        </div>}
+      </div>}
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[11px] text-muted-foreground" role="status">28 states · 8 union territories · {visiblePins.length} heritage sites · {selectedState ? `${selectedState} raised` : 'Drag to orbit, scroll to zoom, right-drag to pan'}</p>
+        <p className="text-[11px] text-muted-foreground" role="status">28 states · 8 union territories · {visiblePins.length} heritage sites · {user ? `${completedStates.length} states unlocked` : selectedState ? `${selectedState} raised` : 'Drag to orbit, scroll or pinch to zoom, arrow keys to pan'}</p>
         <details className="relative text-xs z-40"><summary className="cursor-pointer text-muted-foreground">Choose a state</summary>
           <div className="absolute right-0 top-7 w-64 max-h-72 overflow-auto rounded-xl border border-border bg-card p-2 shadow-xl">
             {reliefStates.filter(s => region === 'All India' || region === s.region).map(s => <button key={s.name} className="block w-full rounded-lg px-3 py-2 text-left hover:bg-accent/20" onClick={e => { setSelectedState(s.name); e.currentTarget.closest('details')?.removeAttribute('open'); }}>{s.name}</button>)}
@@ -243,12 +307,13 @@ export function AtlasMap({ initialSiteId }: { initialSiteId?: string }) {
         </details>
       </div>
       <div ref={stageRef} className="relief-stage" role="region" aria-label="Heritage Atlas map of India">
-        <ReliefScene selected={selectedState} hovered={hoveredState} region={region} onSelect={setSelectedState} onHover={setHoveredState} onReady={() => setReady(true)} api={reliefApi} userPos={userPos} />
+        <ReliefScene selected={selectedState} hovered={hoveredState} region={region} onSelect={setSelectedState} onHover={setHoveredState} onReady={() => setReady(true)} api={reliefApi} userPos={userPos} signedIn={!!user} completedStates={completedStates} regionStatuses={regionStatuses} routeStops={routeStops} selectedRouteStopId={selectedRouteStopId} onRouteStopSelect={(stop) => { setSelectedRouteStopId(stop.id); reliefApi.current?.locate(stop.lat, stop.lng); }} />
         <div className="relief-brand"><Compass size={30} strokeWidth={0.8} /><div><em>Bhārat</em><small>8°4′N – 37°6′N · 68°7′E – 97°25′E</small></div></div>
         {hoveredState && hoveredState !== selectedState && <div className="relief-tooltip">{hoveredState}</div>}
         <div className="relief-tools">
           <button aria-label="Zoom in" onClick={() => reliefApi.current?.zoom(0.8)}><Plus size={15} /></button>
           <button aria-label="Zoom out" onClick={() => reliefApi.current?.zoom(1.25)}><Minus size={15} /></button>
+          {routeStops.length > 0 && <button aria-label="Fit to my trail" title="Fit to my trail" onClick={() => reliefApi.current?.fit(routeStops.map(({ lat, lng }) => ({ lat, lng })))}><Focus size={14}/></button>}
           <button aria-label="Fullscreen map" onClick={() => { if (document.fullscreenElement) void document.exitFullscreen(); else void stageRef.current?.requestFullscreen(); }}><Maximize size={14} /></button>
           <button aria-label="Reset map" onClick={() => { setSelectedState(null); setRegion('All India'); reliefApi.current?.reset(); }}><RotateCcw size={14} /></button>
         </div>

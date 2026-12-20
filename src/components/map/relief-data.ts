@@ -20,6 +20,14 @@ export const reliefStates = boundaries.map((state, index) => {
   return { ...state, color: PALETTE[index % PALETTE.length]!, region: (Object.keys(MEMBERS).find(r => MEMBERS[r]!.includes(state.name)) ?? 'North') as Region,
     center: [(minX + maxX) / 2, (minZ + maxZ) / 2] as [number, number], size: Math.max(maxX - minX, maxZ - minZ) };
 });
+export function regionCentroid(region: Region): [number, number] {
+  const states = reliefStates.filter((state) => state.region === region);
+  if (!states.length) return [0, 0];
+  return [
+    states.reduce((sum, state) => sum + state.center[0], 0) / states.length,
+    states.reduce((sum, state) => sum + state.center[1], 0) / states.length,
+  ];
+}
 export function containsPoint(name: string, lng: number, lat: number) {
   const state = reliefStates.find(s => s.name === name);
   return state?.rings.some(ring => {

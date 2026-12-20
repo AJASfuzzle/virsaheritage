@@ -63,6 +63,19 @@ describe("VIRSA trip planner rules", () => {
     expect(ids).not.toContain("3");
   });
 
+  it("puts shopping stops only on the chosen day and skips markets on their recorded weekly closure", () => {
+    const heritage = place("1", "Tamil Nadu", 10, 78);
+    const market = { ...place("2", "Tamil Nadu", 10.1, 78.1), category: "market", shoppingCategories: ["Handicrafts"], weeklyOffDays: ["Sunday"] };
+    const planned = buildTrailPreview([heritage, market], { ...answers, shoppingDays: [2], shoppingCategories: ["Handicrafts"], vibes: ["Shopping and markets"] });
+    expect(planned.days[0]?.stops.some((stop) => stop.place.id === market.id)).toBe(false);
+    expect(planned.days[1]?.stops.some((stop) => stop.place.id === market.id)).toBe(true);
+
+    const closed = buildTrailPreview([heritage, market], { ...answers, shoppingDays: [1], shoppingCategories: ["Handicrafts"], vibes: ["Shopping and markets"] });
+    expect(closed.days[0]?.stops.some((stop) => stop.place.id === market.id)).toBe(false);
+    expect(closed.days[1]?.stops.some((stop) => stop.place.id === market.id)).toBe(false);
+    expect(closed.warnings.some((warning) => warning.includes("closed on your selected shopping day"))).toBe(true);
+  });
+
   it("uses great-circle distance and completes only after at least one required stop", () => {
     expect(haversineKm({ lat: 0, lng: 0 }, { lat: 0, lng: 1 })).toBeGreaterThan(110);
     expect(canMarkGeneratedTrailComplete(2, 1)).toBe(false);

@@ -54,6 +54,7 @@ const DIETS = ["Vegetarian", "Vegan", "Eggetarian", "Non-vegetarian", "Jain", "H
 const ALLERGIES = ["Nuts", "Dairy", "Gluten", "Shellfish", "Other"];
 const CUISINES = ["North Indian", "South Indian", "Street food", "Coastal and seafood", "Regional and tribal specialities", "Sweets and desserts", "Cafés and bakeries", "Fine dining", "Street-side chai", "Cooking class or market tour", "Surprise me"];
 const CITIES = ["Delhi", "Mumbai", "Chennai", "Kolkata", "Bengaluru", "Hyderabad", "Jaipur", "Kochi", "Guwahati", "Amritsar", "Anywhere in my states", "Other"];
+const CITY_STATE: Record<string, string> = { Delhi: "Delhi", Mumbai: "Maharashtra", Chennai: "Tamil Nadu", Kolkata: "West Bengal", Bengaluru: "Karnataka", Hyderabad: "Telangana", Jaipur: "Rajasthan", Kochi: "Kerala", Guwahati: "Assam", Amritsar: "Punjab" };
 const RHYTHMS = ["Early bird", "Easy mornings", "Afternoon person", "Night owl"];
 const TRANSPORT = ["Hired car with driver", "Trains and buses", "Self-drive or scooter", "Mix of everything", "Mostly walking and autos"];
 const LANGUAGE_OPTIONS = [{ code: "en", name: "English" }, ...Object.entries(LANGUAGE_CONFIG).filter(([code]) => code !== "en").map(([code, value]) => ({ code, name: value.name }))];
@@ -124,6 +125,7 @@ function TrailPlannerPage() {
   const [loadingPlan, setLoadingPlan] = useState(false);
   const [stateSearch, setStateSearch] = useState("");
   const [citySearch, setCitySearch] = useState("");
+  const [languageSearch, setLanguageSearch] = useState("");
   const [otherCity, setOtherCity] = useState("");
   const [formError, setFormError] = useState("");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -278,9 +280,10 @@ function TrailPlannerPage() {
   };
 
   const filteredStates = useMemo(() => states.filter((state) => state.name.toLocaleLowerCase().includes(stateSearch.toLocaleLowerCase())), [states, stateSearch]);
-  const filteredCities = CITIES.filter((city) => city.toLocaleLowerCase().includes(citySearch.toLocaleLowerCase()));
+  const allowedCities = answers.suggestStates || !answers.states.length ? CITIES : CITIES.filter((city) => city === "Anywhere in my states" || city === "Other" || answers.states.includes(CITY_STATE[city] ?? ""));
+  const filteredCities = allowedCities.filter((city) => city.toLocaleLowerCase().includes(citySearch.toLocaleLowerCase()));
   const tripLength = tripDays(answers.startDate, answers.endDate);
-  const localeLanguages = LANGUAGE_OPTIONS.filter((language) => language.name.toLocaleLowerCase().includes(citySearch.toLocaleLowerCase()));
+  const localeLanguages = LANGUAGE_OPTIONS.filter((language) => language.name.toLocaleLowerCase().includes(languageSearch.toLocaleLowerCase()));
   const coverageByState = new Map(states.map((state) => [state.name, state.count]));
   const currentQuestion = step < TOTAL_QUESTIONS;
 
@@ -333,17 +336,20 @@ function TrailPlannerPage() {
 
     if (step === 2) {
       const quickRanges = [{ label: "This month", value: monthRange(0) }, { label: "Next month", value: monthRange(1) }];
+      const seasonTrail = trails.find((trail) => answers.states.some((state) => trail.region.toLocaleLowerCase().includes(state.toLocaleLowerCase())));
       return <>
         <div className="grid gap-3 sm:grid-cols-2"><label className="text-sm">Start date<input type="date" value={answers.startDate} onChange={(event) => setAnswers((current) => ({ ...current, startDate: event.target.value, datesFlexible: false }))} className="mt-2 h-12 w-full rounded-xl border border-input bg-background/50 px-3 text-foreground" /></label><label className="text-sm">End date<input type="date" value={answers.endDate} onChange={(event) => setAnswers((current) => ({ ...current, endDate: event.target.value, datesFlexible: false }))} className="mt-2 h-12 w-full rounded-xl border border-input bg-background/50 px-3 text-foreground" /></label></div>
         <div className="mt-4 flex flex-wrap gap-2">{quickRanges.map((item) => <ToggleChip key={item.label} label={item.label} pressed={answers.startDate === item.value.start} onClick={() => chooseQuickDates(item.value, false)} />)}<ToggleChip label="I’m flexible" pressed={answers.datesFlexible} onClick={selectFlexibleDates} /></div>
         <p className="mt-4 text-sm text-muted-foreground">{tripLength ? `${tripLength} day${tripLength === 1 ? "" : "s"} · trips can be 1–21 days` : "Choose dates to see trip length."}</p>
-        <p className="mt-2 text-xs text-muted-foreground">Seasonal weather and festival schedules are not connected, so confirm them before travelling.</p>
+        {seasonTrail && <p className="mt-2 rounded-xl bg-primary/8 p-3 text-xs text-muted-foreground">Existing VIRSA trail note for {seasonTrail.title}: {seasonTrail.bestSeason} is its recorded best season. This is general, not a live forecast.</p>}
+        <p className="mt-2 text-xs text-muted-foreground">Festival schedules and live weather are not connected, so confirm them before travelling.</p>
       </>;
     }
 
     if (step === 3) return <>
       <label htmlFor="planner-city-search" className="sr-only">Search arrival cities</label><input id="planner-city-search" value={citySearch} onChange={(event) => setCitySearch(event.target.value)} placeholder="Search arrival cities" className="h-11 w-full rounded-xl border border-input bg-background/50 px-4 text-sm outline-none focus-visible:ring-2 focus-visible:ring-primary" />
       <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">{filteredCities.map((city, index) => <ChoiceCard key={city} icon={["🏙️", "🌊", "🛕", "🏛️", "🌳", "🌆", "🏰", "🌴", "🌿", "🪯", "🧭", "✍️"][index] ?? "📍"} label={city} selected={answers.startCity === city} onClick={() => { if (city === "Other") { choose("startCity", otherCity || "Other"); return; } autoAdvance("startCity", city); }} />)}</div>
+      {filteredCities.length === 0 && <p className="mt-3 text-sm text-muted-foreground">No listed arrival city matches. Try “Other” or “Anywhere in my states”.</p>}
       {answers.startCity === "Other" && <label className="mt-3 block text-sm">Arrival city<input value={otherCity} onChange={(event) => { setOtherCity(event.target.value); choose("startCity", event.target.value || "Other"); }} maxLength={100} className="mt-2 h-11 w-full rounded-xl border border-input bg-background/50 px-4" /></label>}
       <p className="mt-3 text-xs text-muted-foreground">A map start marker uses a real VIRSA place when one matches. Otherwise, the first mapped stop becomes the starting point.</p>
     </>;
@@ -370,7 +376,7 @@ function TrailPlannerPage() {
       setPreview(null);
     }} />)}</div></div><div><p className="mb-2 text-sm font-medium">Allergies</p><div className="flex flex-wrap gap-2">{ALLERGIES.map((item) => <ToggleChip key={item} label={item} pressed={answers.allergies.includes(item)} onClick={() => toggleStrings("allergies", item, 5)} />)}</div>{answers.allergies.includes("Other") && <input aria-label="Other allergy" value={answers.allergyOther} onChange={(event) => setAnswers((current) => ({ ...current, allergyOther: event.target.value }))} placeholder="Tell VIRSA about another allergy" maxLength={160} className="mt-3 h-11 w-full rounded-xl border border-input bg-background/50 px-4" />}</div><div><p className="mb-2 text-sm font-medium">Cuisine and experiences · up to four</p><div className="flex flex-wrap gap-2">{CUISINES.map((item) => <ToggleChip key={item} label={item} pressed={answers.cuisines.includes(item)} onClick={() => toggleStrings("cuisines", item, 4)} />)}</div></div><div><p className="mb-2 text-sm font-medium">Spice level</p><div className="flex flex-wrap gap-2">{["Mild", "Medium", "Bring the heat"].map((item) => <ToggleChip key={item} label={item} pressed={answers.spice === item} onClick={() => choose("spice", item)} />)}</div></div><p className="rounded-xl bg-primary/8 p-3 text-xs text-muted-foreground">VIRSA has no verified restaurant or allergy records yet; your preferences will be saved, but the preview won’t claim meal matches.</p></div>;
 
-    if (step === 10) return <><label htmlFor="planner-language-search" className="sr-only">Search translation languages</label><input id="planner-language-search" value={citySearch} onChange={(event) => setCitySearch(event.target.value)} placeholder="Search supported languages" className="h-11 w-full rounded-xl border border-input bg-background/50 px-4 text-sm" /><div className="mt-3 grid max-h-56 grid-cols-2 gap-2 overflow-auto sm:grid-cols-3">{localeLanguages.map((language) => <ChoiceCard key={language.code} icon="🗣️" label={language.name} selected={answers.translationLanguage === language.code} onClick={() => choose("translationLanguage", language.code)} />)}</div><label className="mt-4 flex items-start gap-3 rounded-2xl border border-border bg-card/40 p-4 text-sm"><input type="checkbox" className="mt-1 accent-primary" checked={answers.addLocalPhraseAudio} onChange={(event) => choose("addLocalPhraseAudio", event.target.checked)} /><span><b>Add a useful local phrase and audio to each stop</b><span className="mt-1 block text-xs text-muted-foreground">Only stops with a sourced Kitab phrase and audio can include one.</span></span></label></>;
+    if (step === 10) return <><label htmlFor="planner-language-search" className="sr-only">Search translation languages</label><input id="planner-language-search" value={languageSearch} onChange={(event) => setLanguageSearch(event.target.value)} placeholder="Search supported languages" className="h-11 w-full rounded-xl border border-input bg-background/50 px-4 text-sm" /><div className="mt-3 grid max-h-56 grid-cols-2 gap-2 overflow-auto sm:grid-cols-3">{localeLanguages.map((language) => <ChoiceCard key={language.code} icon="🗣️" label={language.name} selected={answers.translationLanguage === language.code} onClick={() => choose("translationLanguage", language.code)} />)}</div><label className="mt-4 flex items-start gap-3 rounded-2xl border border-border bg-card/40 p-4 text-sm"><input type="checkbox" className="mt-1 accent-primary" checked={answers.addLocalPhraseAudio} onChange={(event) => choose("addLocalPhraseAudio", event.target.checked)} /><span><b>Add a useful local phrase and audio to each stop</b><span className="mt-1 block text-xs text-muted-foreground">Only stops with a sourced Kitab phrase and audio can include one.</span></span></label></>;
 
     return null;
   };
@@ -447,6 +453,7 @@ function PreviewSummary({ preview }: { preview: TrailPreview }) {
 
 function GenerationOverlay({ states }: { states: string[] }) {
   const reducedMotion = useReducedMotion();
+  const [playing, setPlaying] = useState(false);
   const [stage, setStage] = useState(0);
   const [lit, setLit] = useState(0);
   const [factIndex, setFactIndex] = useState(0);
@@ -456,16 +463,20 @@ function GenerationOverlay({ states }: { states: string[] }) {
   const cover = preferredTrail?.coverImage;
   const ticker = ["Reading your answers", "Choosing places that fit you", "Finding artisans and tables", "Plotting your route", "Adding stories"];
   useEffect(() => {
+    setPlaying(!window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }, []);
+  useEffect(() => {
+    if (!playing) return;
     const tickerId = window.setInterval(() => setStage((current) => Math.min(ticker.length - 1, current + 1)), 1350);
     const factId = window.setInterval(() => setFactIndex((current) => current + 1), 4000);
     return () => { window.clearInterval(tickerId); window.clearInterval(factId); };
-  }, []);
+  }, [playing, ticker.length]);
   const fact = facts.length ? facts[factIndex % facts.length] : null;
   const diyaFact = facts.length ? facts[(factIndex + lit) % facts.length] : null;
   return <div role="dialog" aria-modal="true" aria-label="VIRSA is weaving your trail" className="fixed inset-0 z-[100] grid place-items-center overflow-hidden bg-background/95 p-4 backdrop-blur-md">
-    {cover && <div className={`absolute inset-0 bg-cover bg-center opacity-20 ${reducedMotion ? "" : "animate-[kenburns_12s_ease-in-out_infinite_alternate]"}`} style={{ backgroundImage: `linear-gradient(180deg,rgba(10,12,16,.55),rgba(10,12,16,.88)),url("${cover}")` }} aria-hidden="true" />}
+    {cover && <><img src={cover} alt="" fetchPriority="high" width={1920} height={1080} className={`absolute inset-0 z-0 size-full object-cover opacity-20 ${playing && !reducedMotion ? "animate-[kenburns_12s_ease-in-out_infinite_alternate]" : ""}`} /><div className="absolute inset-0 z-0 bg-gradient-to-b from-background/60 to-background/95" aria-hidden="true" /></>}
     <div className="relative z-10 w-full max-w-xl rounded-[2rem] border border-border bg-card/85 p-6 shadow-[var(--shadow-soft)] sm:p-9">
-      <div className="flex items-center gap-3"><span className="grid h-12 w-12 place-items-center rounded-full gradient-ember text-primary-foreground"><Bot size={22} /></span><div><p className="text-xs uppercase tracking-[0.24em] text-primary">A little VIRSA magic</p><h2 className="mt-1 font-display text-3xl">VIRSA is weaving your trail</h2></div></div>
+      <div className="flex items-start justify-between gap-3"><div className="flex items-center gap-3"><span className="grid h-12 w-12 place-items-center rounded-full gradient-ember text-primary-foreground"><Bot size={22} /></span><div><p className="text-xs uppercase tracking-[0.24em] text-primary">A little VIRSA magic</p><h2 className="mt-1 font-display text-3xl">VIRSA is weaving your trail</h2></div></div><button type="button" onClick={() => setPlaying((current) => !current)} className="shrink-0 rounded-full border border-border px-3 py-2 text-xs text-muted-foreground hover:bg-accent/20">{playing ? "Pause motion" : "Play motion"}</button></div>
       <ul className="mt-7 space-y-3" aria-live="polite">{ticker.map((item, index) => <li key={item} className={`flex items-center gap-3 text-sm ${index <= stage ? "text-foreground" : "text-muted-foreground/50"}`}><span className="grid h-6 w-6 place-items-center rounded-full border border-border">{index < stage ? <Check size={14} /> : index === stage ? <Loader2 className="animate-spin" size={14} /> : <span className="text-[10px]">{index + 1}</span>}</span>{item}</li>)}</ul>
       <div className="mt-6 min-h-20 rounded-2xl border border-border bg-background/50 p-4"><div className="flex items-start gap-2"><Sparkles size={15} className="mt-0.5 shrink-0 text-primary"/><p className="text-sm leading-relaxed">{fact?.text ?? "Only facts reviewed by the VIRSA team are shown here. No verified travel notes are published yet."}</p></div>{fact && <p className="mt-2 text-[10px] text-muted-foreground">{fact.source}{fact.state ? ` · ${fact.state}` : ""}</p>}</div>
       <div className="mt-4 flex items-center justify-between"><span className="text-xs text-muted-foreground">Diyas lit: {lit}</span><div className="flex gap-2">{Array.from({ length: 3 }, (_, index) => <button key={index} type="button" aria-label={`Light diya ${index + 1}`} onClick={() => setLit((count) => Math.min(3, count + 1))} disabled={lit > index} className={`grid h-11 w-11 place-items-center rounded-full border text-xl disabled:opacity-70 ${lit > index ? "border-primary/60 bg-primary/15" : "border-border bg-card/70 hover:bg-primary/10"}`}>{lit > index ? "🪔" : "🕯️"}</button>)}</div></div>

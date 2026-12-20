@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { checkInGeneratedTrailStop, getMyGeneratedTrail, startGeneratedTrail } from "@/lib/trail-planner.functions";
-import { tripAnswersSchema, type PlannerPlace } from "@/lib/trail-planner";
+import { tripAnswersSchema } from "@/lib/trail-planner";
 import { COINS_PER_STOP, COINS_TRAIL_BONUS } from "@/lib/trail-rewards";
 
 const STORAGE_KEY = "virsa.trail-planner.v1";
@@ -82,7 +82,7 @@ function GeneratedTrailPage() {
   };
 
   const share = async () => {
-    const text = `${data?.trail.title ?? "My VIRSA trail"}\n${data?.trail.tagline ?? "A heritage journey from VIRSA."}\n${window.location.href}`;
+    const text = `${data?.trail.title ?? "My VIRSA trail"}\n${data?.trail.tagline ?? "A heritage journey from VIRSA."}\nThis saved itinerary is private to your VIRSA account.\n${window.location.href}`;
     try {
       if (navigator.share) await navigator.share({ title: data?.trail.title ?? "My VIRSA trail", text, url: window.location.href });
       else { await navigator.clipboard.writeText(text); toast.success("Trail link copied. Only you can open this saved trail while sharing is not enabled."); }
@@ -112,17 +112,17 @@ function GeneratedTrailPage() {
       <div className="space-y-4">{days.map((day) => <section key={day.dayNumber} className="rounded-3xl border border-border bg-card/50 p-5 sm:p-6"><div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-[10px] uppercase tracking-[0.22em] text-primary">DAY {day.dayNumber} · {day.date}</p><h2 className="mt-1 font-display text-2xl">{day.theme}</h2><p className="mt-1 text-xs text-muted-foreground">{day.state ?? "State not mapped"} · about {day.totalTravelMinutes} minutes between stops</p></div><span className="rounded-full bg-background/50 px-3 py-1 text-xs text-muted-foreground">{day.spendBand}</span></div>
           <p className="mt-3 text-xs text-muted-foreground">{day.seasonNote}</p>
           <ol className="mt-5 space-y-4">{(groupedStops.get(day.dayNumber) ?? []).map((stop) => {
-            const place = stop.place as { id: string; name: string; place: string; state: string | null; district: string | null; lat: number; lng: number; category: string; tags: string[]; verified: boolean; source_kind: string; short_heritage_note: string | null; opening_hours_note: string | null; dietary_tags: string[]; cuisine_tags: string[]; accessible: boolean | null; shopping_categories: string[]; local_phrase_id: string | null } | null;
+            const place = stop.place as { id: string; name: string; place: string; state: string | null; district: string | null; lat: number; lng: number; category: string; tags: string[]; verified: boolean; source_kind: string; short_heritage_note: string | null; opening_hours_note: string | null; dietary_tags: string[]; allergen_tags: string[] | null; cuisine_tags: string[]; accessible: boolean | null; shopping_categories: string[]; local_phrase_id: string | null; image_url: string | null } | null;
             const checked = checkedIds.has(stop.id);
             return <li key={stop.id} className={`rounded-2xl border p-4 transition ${activeStopId === stop.id ? "border-primary/50 bg-primary/5" : "border-border bg-background/30"}`} onClick={() => setActiveStopId(stop.id)}>
-              <div className="flex items-start gap-3"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary/15 text-xs font-semibold text-primary">{stop.stop_order}</span><div className="min-w-0 flex-1"><p className="text-xs text-primary">{stop.planned_time} · {stop.travel_minutes_from_previous ? `${stop.travel_minutes_from_previous} min from previous` : "Start"}</p><h3 className="mt-1 font-display text-xl">{place?.name ?? "VIRSA heritage stop"}</h3><p className="text-xs text-muted-foreground">{place?.place ?? "Place details unavailable"}{place?.state ? ` · ${place.state}` : ""}</p>{stop.heritage_note && <p className="mt-3 text-sm leading-relaxed text-foreground/85">{stop.heritage_note}</p>}<p className="mt-2 text-xs text-muted-foreground">{stop.why_it_fits}</p>
+              <div className="flex items-start gap-3"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary/15 text-xs font-semibold text-primary">{stop.stop_order}</span><div className="min-w-0 flex-1"><p className="text-xs text-primary">{stop.planned_time} · {stop.travel_minutes_from_previous ? `${stop.travel_minutes_from_previous} min from previous` : "Start"}</p><h3 className="mt-1 font-display text-xl">{place?.name ?? "VIRSA heritage stop"}</h3><p className="text-xs text-muted-foreground">{place?.place ?? "Place details unavailable"}{place?.state ? ` · ${place.state}` : ""}</p>{place?.image_url && <div className="mt-3 overflow-hidden rounded-xl bg-background/40"><img src={place.image_url} alt={place.name} width={960} height={540} loading="lazy" className="aspect-[16/9] w-full object-cover" /></div>}{stop.heritage_note && <p className="mt-3 text-sm leading-relaxed text-foreground/85">{stop.heritage_note}</p>}<p className="mt-2 text-xs text-muted-foreground">{stop.why_it_fits}</p>
                 <div className="mt-3 flex flex-wrap gap-1.5">{(place?.tags ?? []).map((tag) => <span key={tag} className="rounded-full bg-primary/8 px-2.5 py-1 text-[10px]">{tag}</span>)}{place?.dietary_tags?.length ? place.dietary_tags.map((tag) => <span key={tag} className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-[10px]">{tag}</span>) : null}</div>
                 {!place?.verified && <p className="mt-3 inline-flex rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-[10px] text-amber-800 dark:text-amber-200">VIRSA archive · verify current details locally</p>}
                 {place?.opening_hours_note ? <p className="mt-3 text-xs text-muted-foreground">{place.opening_hours_note} Hours can change; please confirm locally.</p> : <p className="mt-3 text-xs text-muted-foreground">Hours can change; please confirm locally.</p>}
                 {stop.safety_note && <p className="mt-2 text-xs text-amber-700 dark:text-amber-200">{stop.safety_note}</p>}
                 {stop.local_phrase ? <p className="mt-3 text-sm">{stop.local_phrase} <span className="text-xs text-muted-foreground">Audio will be available when a sourced Kitab recording is linked.</span></p> : <p className="mt-3 text-xs text-muted-foreground">No sourced local phrase is attached to this stop yet.</p>}
                 <Button className="no-print mt-4 gap-2" size="sm" variant={checked ? "outline" : "default"} disabled={checked || busyStop === stop.id} onClick={(event) => { event.stopPropagation(); void doCheckIn(stop.id); }}>{checked ? <><Check size={14}/> Checked in</> : busyStop === stop.id ? <><Clock3 size={14}/> Checking…</> : <><LocateFixed size={14}/> Check in here</>}</Button>
-                {checked && <Link to="/echoes/new" search={{ trailId: id, stopId: stop.id }} className="no-print ml-2 inline-flex min-h-9 items-center rounded-full border border-primary/30 bg-primary/8 px-3 text-xs font-medium text-primary hover:bg-primary/15">Share this moment on Echoes</Link>}
+                {checked && <Link to="/echoes/new" search={{ trailId: id, stopId: stop.id }} className="no-print mt-2 inline-flex min-h-9 items-center rounded-full border border-primary/30 bg-primary/8 px-3 text-xs font-medium text-primary hover:bg-primary/15">Share this moment on Echoes</Link>}
               </div></div>
             </li>;
           })}{!groupedStops.get(day.dayNumber)?.length && <li className="rounded-xl bg-background/40 p-4 text-sm text-muted-foreground">No mapped VIRSA stops are recorded for this day yet.</li>}</ol>

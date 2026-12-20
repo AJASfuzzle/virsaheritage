@@ -76,7 +76,6 @@ export function Composer({ onPosted, tripContext }: { onPosted?: (result: { id: 
     if (!tripContext) return;
     setTitle((current) => current || `A moment at ${tripContext.stopName}`);
     setLocation((current) => current || tripContext.place);
-    setTagsInput((current) => current || [`trail:${tripContext.trailTitle}`, `stop:${tripContext.stopName}`].join(", "));
   }, [tripContext]);
 
   const reset = () => {
@@ -84,7 +83,7 @@ export function Composer({ onPosted, tripContext }: { onPosted?: (result: { id: 
     setFiles([]);
     setTitle(""); setCaption(""); setStory("");
     setCategory(""); setState(""); setLocation(""); setTagsInput("");
-    setSubmitToLib(false);
+    setSubmitToLib(false); setPostType("traveller_post");
   };
 
   const pick = (list: FileList | null) => {
@@ -126,7 +125,7 @@ export function Composer({ onPosted, tripContext }: { onPosted?: (result: { id: 
           const { error } = await supabase.storage.from("echoes-media").upload(path, compressed, {
             cacheControl: "3600",
             upsert: false,
-            contentType: f.file.type,
+            contentType: compressed.type,
           });
           if (error) throw error;
           uploaded.push({ path, type: checked.kind });
@@ -196,7 +195,7 @@ export function Composer({ onPosted, tripContext }: { onPosted?: (result: { id: 
           <h2 className="mt-1 font-display text-2xl sm:text-3xl">A memory worth carrying forward</h2>
         </div>
       </div>
-      {tripContext && <p className="mt-4 rounded-xl border border-primary/20 bg-primary/5 p-3 text-xs text-muted-foreground">From your trail <strong className="text-foreground">{tripContext.trailTitle}</strong> · {tripContext.stopName}. The trail and stop are added as tags.</p>}
+      {tripContext && <div className="mt-4 rounded-xl border border-primary/20 bg-primary/5 p-3 text-xs text-muted-foreground"><p>From your trail <strong className="text-foreground">{tripContext.trailTitle}</strong> · {tripContext.stopName}. The trail and stop will be added as tags.</p><div className="mt-2 flex flex-wrap gap-1.5"><span className="rounded-full bg-primary/10 px-2.5 py-1 text-[10px] text-primary">trail:{tripContext.trailTitle}</span><span className="rounded-full bg-primary/10 px-2.5 py-1 text-[10px] text-primary">stop:{tripContext.stopName}</span></div></div>}
       {publishPermissions?.isAdmin || publishPermissions?.isVerifiedArtisan ? <fieldset className="mt-5 grid gap-2 sm:grid-cols-2"><legend className="mb-2 text-sm font-medium">What are you sharing?</legend><label className={`cursor-pointer rounded-xl border p-3 text-sm ${postType === "traveller_post" ? "border-primary/50 bg-primary/8" : "border-border bg-background/30"}`}><input className="mr-2 accent-primary" type="radio" name="echo-post-type" value="traveller_post" checked={postType === "traveller_post"} onChange={() => setPostType("traveller_post")} />Traveller moment<span className="mt-1 block pl-6 text-xs text-muted-foreground">Sent for review before it appears publicly.</span></label><label className={`cursor-pointer rounded-xl border p-3 text-sm ${postType === "artisan_story" ? "border-primary/50 bg-primary/8" : "border-border bg-background/30"}`}><input className="mr-2 accent-primary" type="radio" name="echo-post-type" value="artisan_story" checked={postType === "artisan_story"} onChange={() => setPostType("artisan_story")} />Artisan story<span className="mt-1 block pl-6 text-xs text-muted-foreground">For verified artisans and administrators.</span></label></fieldset> : <p className="mt-4 text-xs text-muted-foreground">Traveller stories are reviewed before appearing publicly. Artisan stories are reserved for verified artisans.</p>}
 
       {/* media picker */}

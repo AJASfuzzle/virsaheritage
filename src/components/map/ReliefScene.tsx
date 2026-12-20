@@ -1,19 +1,23 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { OrbitControls, Environment, Lightformer } from '@react-three/drei';
-import { BufferGeometry, Float32BufferAttribute, Group, PCFShadowMap, ShapeUtils, SRGBColorSpace, Texture, TextureLoader, Vector2, Vector3 } from 'three';
+import { OrbitControls, Environment, Lightformer, Html, Line } from '@react-three/drei';
+import { BufferGeometry, Float32BufferAttribute, Group, PCFShadowMap, Raycaster, ShapeUtils, SRGBColorSpace, Texture, TextureLoader, Vector2, Vector3 } from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
-import { reliefStates, projectPoint, focusFrame, type Region } from './relief-data';
+import { reliefStates, projectPoint, focusFrame, regionCentroid, REGIONS, type Region } from './relief-data';
 import { TERRAIN_BOUNDS, SLAB, decodeDem, densifyRing, elevationY, sampleMetres, subdivide, terrainUv, type Dem } from './terrain';
 import demAsset from '@/assets/india-dem.png.asset.json';
 import terrainAsset from '@/assets/india-terrain.jpg.asset.json';
 
-export type ReliefHandle = { zoom: (factor: number) => void; reset: () => void; locate: (lat: number, lng: number) => void };
+export type ReliefHandle = { zoom: (factor: number) => void; reset: () => void; locate: (lat: number, lng: number) => void; fit: (points: Array<{ lat: number; lng: number }>) => void };
+export type MapRouteStop = { id: string; name: string; lat: number; lng: number; stopOrder: number; dayNumber: number; imageUrl?: string | null };
+export type MapRegionStatus = 'locked' | 'assigned' | 'in_progress' | 'completed';
 type Props = {
   selected: string | null; hovered: string | null; region: Region;
   onSelect: (name: string | null) => void; onHover: (name: string | null) => void;
   onReady: () => void; api: RefObject<ReliefHandle | null>;
   userPos: { lat: number; lng: number } | null;
+  signedIn: boolean; completedStates: string[]; regionStatuses: Partial<Record<string, MapRegionStatus>>;
+  routeStops: MapRouteStop[]; selectedRouteStopId: string | null; onRouteStopSelect: (stop: MapRouteStop) => void;
 };
 function useTerrain() {
   const [terrain, setTerrain] = useState<{ dem: Dem; map: Texture } | null>(null);
@@ -49,8 +53,8 @@ function buildGeometry(pos: number[], nor: number[], uv: number[], col: number[]
   g.computeBoundingSphere();
   return g;
 }
-function StateShape({ state, dem, map, active, hovered, muted, groupRef, onSelect, onHover }: {
-  state: typeof reliefStates[number]; dem: Dem; map: Texture; active: boolean; hovered: boolean; muted: boolean;
+function StateShape({ state, dem, map, active, hovered, muted, locked, groupRef, onSelect, onHover }: {
+  state: typeof reliefStates[number]; dem: Dem; map: Texture; active: boolean; hovered: boolean; muted: boolean; locked: boolean;
   groupRef: (group: Group | null) => void; onSelect: Props['onSelect']; onHover: Props['onHover'];
 }) {
   const { geometry, borders } = useMemo(() => {
@@ -92,7 +96,7 @@ function StateShape({ state, dem, map, active, hovered, muted, groupRef, onSelec
       onPointerOver={e => { e.stopPropagation(); onHover(state.name); }}
       onPointerOut={() => onHover(null)}
       onClick={e => { e.stopPropagation(); if (e.delta < 5) onSelect(active ? null : state.name); }}>
-      <meshStandardMaterial vertexColors map={map} color={active ? '#ffffff' : hovered ? '#f4f4f4' : muted ? '#5d6066' : '#dcdcdc'} roughness={0.9} metalness={0} />
+      <meshStandardMaterial vertexColors map={locked ? null : map} color={active ? '#ffffff' : hovered ? '#f4f4f4' : muted || locked ? '#777b82' : '#dcdcdc'} roughness={0.9} metalness={0} />
     </mesh>
     <lineSegments geometry={borders}><lineBasicMaterial color={active ? '#fff0c4' : '#fff6e0'} transparent opacity={active ? 0.9 : 0.32} /></lineSegments>
   </group>;
@@ -118,6 +122,57 @@ function Surroundings({ dem, map }: { dem: Dem; map: Texture }) {
   useEffect(() => () => geometry.dispose(), [geometry]);
   return <mesh geometry={geometry} receiveShadow><meshStandardMaterial vertexColors map={map} color="#565a66" roughness={1} metalness={0} /></mesh>;
 }
+
+function RegionBadge({ name, position, status }: { name: string; position: [number, number, number]; status: MapRegionStatus }) {
+  return <Html position={position} center zIndexRange={[28, 0]}>
+    <span className={`relief-region-badge relief-region-${status}`} aria-label={`${name}: ${status.replace("_", " ")}`}>
+      <svg viewBox="0 0 24 24" aria-hidden="true">{status === "completed" ? <path d="m5 12 4 4L19 6" /> : <path d="M6 10V7a6 6 0 0 1 12 0v3M5 10h14v11H5z" />}</svg>
+      <span>{name}</span>
+    </span>
+  </Html>;
+}
+
+function RouteOverlay({ stops, dem, selectedStopId, controls, onSelect }: {
+  stops: MapRouteStop[]; dem: Dem; selectedStopId: string | null; controls: RefObject<OrbitControlsImpl | null>; onSelect: Props["onRouteStopSelect"];
+}) {
+  const { camera } = useThree();
+  const [closeView, setCloseView] = useState(false);
+  const closeViewRef = useRef(false);
+  useFrame(() => {
+    const next = !!controls.current && camera.position.distanceTo(controls.current.target) < 20;
+    if (next !== closeViewRef.current) { closeViewRef.current = next; setCloseView(next); }
+  });
+  const ordered = useMemo(() => [...stops].sort((a, b) => a.dayNumber - b.dayNumber || a.stopOrder - b.stopOrder), [stops]);
+  const points = useMemo(() => ordered.map((stop) => {
+    const [x, z] = projectPoint(stop.lng, stop.lat);
+    return new Vector3(x, SLAB + elevationY(sampleMetres(dem, stop.lng, stop.lat)) + 0.28, z);
+  }), [ordered, dem]);
+  const visibleStops = useMemo(() => {
+    if (closeView) return ordered.map((stop) => ({ ...stop, clusterSize: 1 }));
+    const byDay = new Map<number, MapRouteStop[]>();
+    for (const stop of ordered) byDay.set(stop.dayNumber, [...(byDay.get(stop.dayNumber) ?? []), stop]);
+    return [...byDay.values()].flatMap((dayStops) => dayStops[0] ? [{ ...dayStops[0], clusterSize: dayStops.length }] : []);
+  }, [closeView, ordered]);
+  return <>
+    {points.length > 1 && <Line points={points} color="#e4bb65" lineWidth={2} transparent opacity={0.92} />}
+    {visibleStops.map((stop) => {
+      const start = stop.stopOrder === 1;
+      const selected = selectedStopId === stop.id;
+      const index = ordered.findIndex((item) => item.id === stop.id);
+      const position = points[index] ?? new Vector3();
+      return <group key={stop.id} position={position} onClick={(event) => { event.stopPropagation(); onSelect(stop); }}>
+        <mesh><sphereGeometry args={[start ? 0.24 : 0.16, 16, 12]} /><meshStandardMaterial color={start ? "#9b1c31" : selected ? "#ffe0a0" : "#d58c50"} emissive={start ? "#6e1226" : "#5c2d16"} emissiveIntensity={start ? 0.9 : 0.25} roughness={0.42} /></mesh>
+        <Html position={[0, 0.36, 0]} center zIndexRange={[70, 0]}>
+          <button type="button" className={start ? "relief-route-stop relief-route-start" : `relief-route-stop${selected ? " is-selected" : ""}`} aria-label={`${start ? "Trail start" : `Stop ${stop.stopOrder}`}: ${stop.name}`} title={stop.name} onClick={(event) => { event.stopPropagation(); onSelect(stop); }}>
+            {start ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2c-4.1 0-7.4 3.1-7.4 7.1 0 4.7 7.4 12.5 7.4 12.5s7.4-7.8 7.4-12.5c0-4-3.3-7.1-7.4-7.1Z" fill="currentColor"/><circle cx="12" cy="9.3" r="2.7" fill="#f6e8d7"/></svg> : !closeView && stop.clusterSize > 1 ? stop.clusterSize : stop.stopOrder}
+          </button>
+          {closeView && stop.imageUrl && <div className="relief-route-preview"><img src={stop.imageUrl} alt="" width={112} height={63} loading="lazy"/><span>{stop.name}</span></div>}
+        </Html>
+      </group>;
+    })}
+  </>;
+}
+
 function World(props: Props) {
   const { camera, gl, size } = useThree();
   const controls = useRef<OrbitControlsImpl>(null);
@@ -142,12 +197,49 @@ function World(props: Props) {
   }, [props.selected, props.region, size.width, size.height]);
   useEffect(() => {
     props.api.current = {
-      zoom: factor => { if (!controls.current) return; const distance = camera.position.distanceTo(controls.current.target); fly(controls.current.target.clone(), Math.max(6, Math.min(75, distance * factor))); },
+      zoom: factor => { if (!controls.current) return; const distance = camera.position.distanceTo(controls.current.target); fly(controls.current.target.clone(), Math.max(1.7, Math.min(100, distance * factor))); },
       reset: () => { const view = focusFrame([], size.width / size.height); fly(new Vector3(...view.target), view.distance); },
-      locate: (lat, lng) => { const [x, z] = projectPoint(lng, lat); fly(new Vector3(x, 0, z), 9); },
+      locate: (lat, lng) => { const [x, z] = projectPoint(lng, lat); fly(new Vector3(x, 0.8, z), 8); },
+      fit: points => {
+        if (!points.length) return;
+        const projected = points.map(point => projectPoint(point.lng, point.lat));
+        const xs = projected.map(point => point[0]), zs = projected.map(point => point[1]);
+        const width = Math.max(...xs) - Math.min(...xs), height = Math.max(...zs) - Math.min(...zs);
+        const distance = Math.max(2.4, Math.min(100, Math.max(height, width / (size.width / size.height)) * 1.9));
+        fly(new Vector3((Math.min(...xs) + Math.max(...xs)) / 2, 0.4, (Math.min(...zs) + Math.max(...zs)) / 2), distance);
+      },
     };
     return () => { props.api.current = null; };
   }, [size.width, size.height]);
+
+  useEffect(() => {
+    const canvas = gl.domElement;
+    canvas.tabIndex = 0;
+    canvas.setAttribute("aria-label", "Interactive 3D terrain map. Use arrow keys to pan.");
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key) || !controls.current) return;
+      event.preventDefault();
+      const amount = Math.max(0.7, camera.position.distanceTo(controls.current.target) * 0.055);
+      const shift = new Vector3(event.key === "ArrowLeft" ? -amount : event.key === "ArrowRight" ? amount : 0, 0, event.key === "ArrowUp" ? -amount : event.key === "ArrowDown" ? amount : 0);
+      controls.current.target.add(shift);
+      camera.position.add(shift);
+      controls.current.update();
+    };
+    const onDoubleClick = (event: MouseEvent) => {
+      if (!controls.current) return;
+      const rect = canvas.getBoundingClientRect();
+      const pointer = new Vector2((event.clientX - rect.left) / rect.width * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1);
+      const raycaster = new Raycaster();
+      raycaster.setFromCamera(pointer, camera);
+      const hit = raycaster.intersectObjects(Array.from(groups.current.values()), true)[0];
+      const distance = camera.position.distanceTo(controls.current.target);
+      const target = hit?.point ?? controls.current.target.clone();
+      fly(target, Math.max(1.7, distance * 0.55));
+    };
+    canvas.addEventListener("keydown", onKeyDown);
+    canvas.addEventListener("dblclick", onDoubleClick);
+    return () => { canvas.removeEventListener("keydown", onKeyDown); canvas.removeEventListener("dblclick", onDoubleClick); };
+  }, [camera, gl]);
   useEffect(() => {
     const host = gl.domElement.parentElement;
     if (!host) return;
@@ -172,6 +264,13 @@ function World(props: Props) {
       controls.current.update();
       if (t === 1) flight.current = null;
     }
+    if (controls.current && !flight.current) {
+      const target = controls.current.target;
+      const x = Math.max(-23, Math.min(23, target.x));
+      const z = Math.max(-26, Math.min(25, target.z));
+      const shiftX = x - target.x, shiftZ = z - target.z;
+      if (shiftX || shiftZ) { target.x = x; target.z = z; camera.position.x += shiftX; camera.position.z += shiftZ; }
+    }
     const projected = new Vector3();
     if (userNode.current) {
       userNode.current.style.display = props.userPos ? 'block' : 'none';
@@ -188,8 +287,10 @@ function World(props: Props) {
     <directionalLight position={[-22, 20, -10]} intensity={2.6} color="#fff1dc" castShadow shadow-mapSize={[2048, 2048]} shadow-normalBias={0.04} shadow-camera-left={-24} shadow-camera-right={24} shadow-camera-top={24} shadow-camera-bottom={-24} shadow-camera-near={1} shadow-camera-far={80} />
     <mesh rotation-x={-Math.PI / 2} receiveShadow><planeGeometry args={[260, 260]} /><meshStandardMaterial color="#0b1a36" roughness={0.9} metalness={0} /></mesh>
     {terrain && <Surroundings dem={terrain.dem} map={terrain.map} />}
-    {terrain && reliefStates.map(state => <StateShape key={state.name} state={state} dem={terrain.dem} map={terrain.map} active={props.selected === state.name} hovered={props.hovered === state.name} muted={props.region !== 'All India' && props.region !== state.region} groupRef={group => { if (group) groups.current.set(state.name, group); else groups.current.delete(state.name); }} onSelect={props.onSelect} onHover={props.onHover} />)}
-    <OrbitControls ref={controls} makeDefault enableDamping dampingFactor={0.08} minDistance={6} maxDistance={75} maxPolarAngle={Math.PI * 0.46} minPolarAngle={0.15} zoomSpeed={0.7} onStart={() => { flight.current = null; }} />
+    {terrain && reliefStates.map(state => <StateShape key={state.name} state={state} dem={terrain.dem} map={terrain.map} active={props.selected === state.name} hovered={props.hovered === state.name} muted={props.region !== 'All India' && props.region !== state.region} locked={props.signedIn && !props.completedStates.includes(state.name)} groupRef={group => { if (group) groups.current.set(state.name, group); else groups.current.delete(state.name); }} onSelect={props.onSelect} onHover={props.onHover} />)}
+    {props.signedIn && REGIONS.filter((name) => name !== "All India").map((name) => { const [x, z] = regionCentroid(name); return <RegionBadge key={name} name={name} position={[x, 1.4, z]} status={props.regionStatuses[name] ?? "locked"} />; })}
+    {terrain && props.routeStops.length > 0 && <RouteOverlay stops={props.routeStops} dem={terrain.dem} selectedStopId={props.selectedRouteStopId} controls={controls} onSelect={props.onRouteStopSelect} />}
+    <OrbitControls ref={controls} makeDefault enableDamping dampingFactor={0.08} minDistance={1.7} maxDistance={100} maxPolarAngle={Math.PI * 0.46} minPolarAngle={0.15} zoomSpeed={0.7} onStart={() => { flight.current = null; }} />
   </>;
 }
 export function ReliefScene(props: Props) {

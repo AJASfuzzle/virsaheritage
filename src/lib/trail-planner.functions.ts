@@ -266,14 +266,20 @@ export const getMyGeneratedTrail = createServerFn({ method: "GET" })
     if (error || !trail) return null;
     const { data: stops, error: stopsError } = await context.supabase
       .from("generated_trail_stops")
-      .select("*, place:heritage_sites(id, name, place, lat, lng, category, state, district, tags, verified, source_kind, short_heritage_note, opening_hours_note, dietary_tags, cuisine_tags, accessible, shopping_categories, local_phrase_id)")
+      .select("*, place:heritage_sites(id, trail_slug, stop_index, name, place, lat, lng, category, state, district, tags, verified, source_kind, short_heritage_note, opening_hours_note, dietary_tags, allergen_tags, cuisine_tags, accessible, shopping_categories, local_phrase_id)")
       .eq("trail_id", trail.id)
       .order("day_number", { ascending: true })
       .order("stop_order", { ascending: true });
     if (stopsError) throw new Error("The itinerary could not be loaded.");
     const { data: progress } = await context.supabase.from("generated_trail_progress").select("status, started_at, completed_at").eq("trail_id", trail.id).eq("user_id", context.userId).maybeSingle();
     const { data: checkins } = await context.supabase.from("generated_trail_checkins").select("stop_id, checked_at").eq("user_id", context.userId).in("stop_id", (stops ?? []).map((stop) => stop.id));
-    return { trail, stops: stops ?? [], progress, checkins: checkins ?? [] };
+    const enrichedStops = (stops ?? []).map((stop) => {
+      if (!stop.place) return stop;
+      const sourceTrail = getTrail(stop.place.trail_slug);
+      const imageUrl = sourceTrail?.stops[stop.place.stop_index]?.imageUrl ?? sourceTrail?.coverImage ?? null;
+      return { ...stop, place: { ...stop.place, image_url: imageUrl } };
+    });
+    return { trail, stops: enrichedStops, progress, checkins: checkins ?? [] };
   });
 
 export const listMyGeneratedTrails = createServerFn({ method: "GET" })
