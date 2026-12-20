@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { generateText } from "ai";
-import { chatInputSchema, hasExplicitSelfHarmIntent, userOnlyConversation } from "./ai-chat-input";
+import { canGeneratePaidChatReply, chatInputSchema, hasExplicitSelfHarmIntent, userOnlyConversation } from "./ai-chat-input";
 
 const SYSTEM_PROMPT = `You are VIRSA, an AI Heritage Assistant devoted to India's living cultural memory: its languages, festivals, folk arts, crafts, recipes, music, dance, oral histories, regional traditions and the stories behind them.
 
@@ -17,6 +17,9 @@ export const askVirsa = createServerFn({ method: "POST" })
     }
     const userMessages = userOnlyConversation(data.messages);
     if (!userMessages.length) throw new Error("Send a question to start the conversation.");
+    const { hasVerifiedSupabaseSession } = await import("./ai-chat-auth.server");
+    const authenticated = await hasVerifiedSupabaseSession();
+    if (!canGeneratePaidChatReply(authenticated)) throw new Error("Sign in to ask VIRSA.");
     const key = process.env.LOVABLE_API_KEY;
     if (!key) throw new Error("AI service is not configured.");
 

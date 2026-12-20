@@ -1,8 +1,10 @@
 import { Bot, Loader2, Send, User, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import { Link, useRouterState } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { askVirsa } from "@/lib/ai-chat.functions";
+import { useAuth } from "@/hooks/use-auth";
 import { toast } from "sonner";
 
 type Msg = { role: "user" | "assistant"; content: string };
@@ -22,6 +24,9 @@ const QUICK = [
 ];
 
 export function FloatingAssistantButton() {
+  const { user, loading: authLoading } = useAuth();
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const signInRedirect = pathname.startsWith("/auth") ? "/" : pathname;
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Msg[]>(SEED);
   const [input, setInput] = useState("");
@@ -47,7 +52,7 @@ export function FloatingAssistantButton() {
 
   const send = async (text: string) => {
     const q = text.trim();
-    if (!q || loading) return;
+    if (!q || loading || !user) return;
     const next: Msg[] = [...messages, { role: "user", content: q }];
     setMessages(next);
     setInput("");
@@ -188,7 +193,7 @@ export function FloatingAssistantButton() {
                   </div>
                 )}
 
-                {messages.length <= 1 && !loading && (
+                {messages.length <= 1 && !loading && user && (
                   <div className="pt-2 flex flex-wrap gap-1.5">
                     {QUICK.map((q) => (
                       <button
@@ -204,34 +209,45 @@ export function FloatingAssistantButton() {
               </div>
 
               {/* Composer */}
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  send(input);
-                }}
-                className="border-t border-white/10 bg-background/30 px-3 py-3 flex items-center gap-2"
-              >
-                <input
-                  ref={inputRef}
-                  value={input}
-                  onChange={(e) => setInput(e.target.value)}
-                  disabled={loading}
-                  className="flex-1 bg-background/50 ring-1 ring-white/10 rounded-full px-4 py-2 text-sm outline-none placeholder:text-muted-foreground disabled:opacity-60 focus:ring-primary/40"
-                  placeholder="Ask about a tradition, region, dish…"
-                />
-                <button
-                  type="submit"
-                  disabled={loading || !input.trim()}
-                  aria-label="Send"
-                  className="grid h-9 w-9 place-items-center rounded-full gradient-ember text-primary-foreground disabled:opacity-50 disabled:cursor-not-allowed hover:brightness-110 transition shrink-0"
+              {authLoading ? (
+                <div className="border-t border-white/10 px-4 py-3 text-center text-sm text-muted-foreground">Checking sign-in…</div>
+              ) : user ? (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    send(input);
+                  }}
+                  className="border-t border-white/10 bg-background/30 px-3 py-3 flex items-center gap-2"
                 >
-                  {loading ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <Send className="h-4 w-4" />
-                  )}
-                </button>
-              </form>
+                  <input
+                    ref={inputRef}
+                    value={input}
+                    onChange={(e) => setInput(e.target.value)}
+                    disabled={loading}
+                    className="flex-1 bg-background/50 ring-1 ring-white/10 rounded-full px-4 py-2 text-sm outline-none placeholder:text-muted-foreground disabled:opacity-60 focus:ring-primary/40"
+                    placeholder="Ask about a tradition, region, dish…"
+                  />
+                  <button
+                    type="submit"
+                    disabled={loading || !input.trim()}
+                    aria-label="Send"
+                    className="grid h-9 w-9 place-items-center rounded-full gradient-ember text-primary-foreground disabled:opacity-50 disabled:cursor-not-allowed hover:brightness-110 transition shrink-0"
+                  >
+                    {loading ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Send className="h-4 w-4" />
+                    )}
+                  </button>
+                </form>
+              ) : (
+                <div className="border-t border-white/10 bg-background/30 px-4 py-3">
+                  <p className="mb-2 text-center text-xs text-muted-foreground">Sign in to ask VIRSA about India’s heritage.</p>
+                  <Link to="/auth" search={{ redirect: signInRedirect }} className="block rounded-full gradient-ember px-4 py-2 text-center text-sm font-medium text-primary-foreground">
+                    Sign in to chat
+                  </Link>
+                </div>
+              )}
             </motion.div>
         )}
       </AnimatePresence>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chatInputSchema, hasExplicitSelfHarmIntent, userOnlyConversation } from "./ai-chat-input";
+import { canGeneratePaidChatReply, chatInputSchema, hasExplicitSelfHarmIntent, userOnlyConversation } from "./ai-chat-input";
 
 describe("guest AI input safeguards", () => {
   it("rejects oversized conversation payloads", () => {
@@ -13,5 +13,12 @@ describe("guest AI input safeguards", () => {
   it("routes explicit self-harm intent to a supportive response", () => {
     expect(hasExplicitSelfHarmIntent([{ role: "user", content: "I want to kill myself tonight" }])).toBe(true);
     expect(hasExplicitSelfHarmIntent([{ role: "user", content: "How did old texts discuss suicide?" }])).toBe(false);
+  });
+});
+
+describe("paid AI chat access", () => {
+  it("requires a signed-in user for provider-generated answers", () => {
+    expect(canGeneratePaidChatReply(false)).toBe(false);
+    expect(canGeneratePaidChatReply(true)).toBe(true);
   });
 });

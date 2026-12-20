@@ -16,3 +16,7 @@ export function hasExplicitSelfHarmIntent(messages: Array<{ role: "user" | "assi
   const latest = messages.filter((message) => message.role === "user").at(-1)?.content ?? "";
   return /\b(?:i|i'm|i am)\s+(?:going to|want to|plan to|intend to|might|will)\s+(?:kill myself|end my life|hurt myself|harm myself|take my own life|die)\b/i.test(latest);
 }
+
+export function canGeneratePaidChatReply(isAuthenticated: boolean) {
+  return isAuthenticated;
+}

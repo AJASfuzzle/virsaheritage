@@ -1,8 +1,10 @@
 import { motion } from "framer-motion";
 import { Bot, Loader2, Send, User } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { askVirsa } from "@/lib/ai-chat.functions";
+import { useAuth } from "@/hooks/use-auth";
 import { toast } from "sonner";
 
 const examples = [
@@ -24,6 +26,7 @@ const seed: Msg[] = [
 ];
 
 export function Assistant() {
+  const { user, loading: authLoading } = useAuth();
   const [messages, setMessages] = useState<Msg[]>(seed);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -36,7 +39,7 @@ export function Assistant() {
 
   const send = async (text: string) => {
     const q = text.trim();
-    if (!q || loading) return;
+    if (!q || loading || !user) return;
     const next: Msg[] = [...messages, { role: "user", content: q }];
     setMessages(next);
     setInput("");
@@ -78,7 +81,7 @@ export function Assistant() {
                 <button
                   key={e}
                   onClick={() => send(e)}
-                  disabled={loading}
+                  disabled={loading || authLoading || !user}
                   className="rounded-full glass px-3.5 py-2 text-xs sm:text-sm text-foreground/80 hover:bg-white/10 transition disabled:opacity-50"
                 >
                   {e}
@@ -137,23 +140,31 @@ export function Assistant() {
               )}
             </div>
 
-            <form onSubmit={onSubmit} className="mt-6 flex items-center gap-2 rounded-full bg-background/50 ring-1 ring-white/10 px-4 py-2.5">
-              <input
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                disabled={loading}
-                className="w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground disabled:opacity-60"
-                placeholder="Ask about a tradition, region, dish or language…"
-              />
-              <button
-                type="submit"
-                disabled={loading || !input.trim()}
-                aria-label="Send"
-                className="grid h-9 w-9 place-items-center rounded-full gradient-ember text-primary-foreground disabled:opacity-50 disabled:cursor-not-allowed hover:brightness-110 transition"
-              >
-                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-              </button>
-            </form>
+            {authLoading ? (
+              <p className="mt-6 rounded-full bg-background/50 px-4 py-3 text-center text-sm text-muted-foreground">Checking sign-in…</p>
+            ) : user ? (
+              <form onSubmit={onSubmit} className="mt-6 flex items-center gap-2 rounded-full bg-background/50 ring-1 ring-white/10 px-4 py-2.5">
+                <input
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  disabled={loading}
+                  className="w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground disabled:opacity-60"
+                  placeholder="Ask about a tradition, region, dish or language…"
+                />
+                <button
+                  type="submit"
+                  disabled={loading || !input.trim()}
+                  aria-label="Send"
+                  className="grid h-9 w-9 place-items-center rounded-full gradient-ember text-primary-foreground disabled:opacity-50 disabled:cursor-not-allowed hover:brightness-110 transition"
+                >
+                  {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                </button>
+              </form>
+            ) : (
+              <Link to="/auth" search={{ redirect: "/assistant" }} className="mt-6 flex w-full items-center justify-center rounded-full gradient-ember px-4 py-3 text-sm font-medium text-primary-foreground">
+                Sign in to ask VIRSA
+              </Link>
+            )}
           </motion.div>
         </div>
       </div>
