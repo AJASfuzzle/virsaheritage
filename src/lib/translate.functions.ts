@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { translationInputSchema } from "./translate-input";
+import { canGenerateUncachedTranslations } from "./translate-access";
 
 /**
  * Language config: native name + the Unicode script range its output must contain.
@@ -88,6 +89,11 @@ export const translateBatch = createServerFn({ method: "POST" })
     } catch (err) { console.error("[translateBatch] cache read failed", err); }
     const missIdx = texts.map((_, i) => i).filter((i) => !cached.has(hashes[i]));
     if (!missIdx.length) return { translations: hashes.map((h) => cached.get(h)!) };
+    const { hasVerifiedSupabaseSession } = await import("./translate-auth.server");
+    const authenticated = await hasVerifiedSupabaseSession();
+    if (!canGenerateUncachedTranslations(missIdx.length > 0, authenticated)) {
+      return { translations: hashes.map((h) => cached.get(h) ?? null) };
+    }
     const allTexts = texts;
     const subTexts = missIdx.map((i) => texts[i]);
     const result = await translateUncached(targetLang, cfg, subTexts);
