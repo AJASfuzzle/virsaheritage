@@ -125,7 +125,7 @@ export function PostCard({ post, currentUserId, onAuthorSearch, browse = false }
           ) : authorHref ? (
             <Link to={authorHref} className="block text-sm font-medium leading-tight hover:underline">{authorName}</Link>
           ) : <span className="block text-sm font-medium leading-tight">{authorName}</span>
-          )}
+          }
           <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
             <span>{timeAgo(post.created_at)}</span>
             {post.location && <><span>·</span><MapPin className="h-3 w-3" /><span className="truncate">{post.location}</span></>}
@@ -212,13 +212,13 @@ export function PostCard({ post, currentUserId, onAuthorSearch, browse = false }
               ) : authorHref ? (
                 <Link to={authorHref} className="mr-1.5 font-medium text-foreground hover:underline">{authorName}</Link>
               ) : <span className="mr-1.5 font-medium text-foreground">{authorName}</span>
-              )}
+              }
               {post.caption}
             </p>
           )}
           {post.tags?.length > 0 && (
             <div className="mt-2 flex flex-wrap gap-1.5">
-              {post.tags.map((t) => (
+              {[...new Set(post.tags)].map((t) => (
                 <span key={t} className="text-xs text-primary/85">#{t}</span>
               ))}
             </div>

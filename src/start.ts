@@ -20,14 +20,14 @@ const errorMiddleware = createMiddleware().server(async ({ next }) => {
 });
 
 const securityHeadersMiddleware = createMiddleware().server(async ({ next }) => {
-  setResponseHeaders({
+  setResponseHeaders(new Headers({
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",
     "Referrer-Policy": "strict-origin-when-cross-origin",
     "Permissions-Policy": "camera=(), microphone=(self), geolocation=(self)",
     "Content-Security-Policy": "base-uri 'self'; object-src 'none'; frame-ancestors 'none'; upgrade-insecure-requests",
     "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
-  });
+  }));
   return next();
 });
 
