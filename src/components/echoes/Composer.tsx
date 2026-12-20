@@ -12,6 +12,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { createPost, getEchoSubmissionPermissions } from "@/lib/echoes.functions";
 import { checkEchoUpload } from "@/lib/echoes-media";
+import { echoTripTags } from "@/lib/echo-trip-tags";
 
 const CATEGORIES = [
   "Festivals", "Cuisine", "Crafts", "Music", "Dance", "Architecture",
@@ -132,7 +133,7 @@ export function Composer({ onPosted, tripContext }: { onPosted?: (result: { id: 
         }
         setUploading(false);
 
-        const contextTags = tripContext ? [`trail:${tripContext.trailTitle}`, `stop:${tripContext.stopName}`] : [];
+        const contextTags = tripContext ? echoTripTags(tripContext.trailTitle, tripContext.stopName) : [];
         const tags = [...new Set([...contextTags, ...tagsInput.split(/[,\s]+/).map((t) => t.replace(/^#/, "").trim()).filter(Boolean)])].slice(0, 15);
         return await create({
           data: {

@@ -31,12 +31,6 @@ import { getMyGeneratedTrail, listMyGeneratedTrails } from "@/lib/trail-planner.
 
 type Site = Awaited<ReturnType<typeof listAllSites>>[number];
 
-function tripStates(answers: unknown): string[] {
-  if (!answers || typeof answers !== "object" || Array.isArray(answers)) return [];
-  const states = (answers as Record<string, unknown>)["states"];
-  return Array.isArray(states) ? states.filter((state): state is string => typeof state === "string") : [];
-}
-
 type GeoConsent = "granted" | "denied" | "unset";
 
 const CONSENT_KEY = "virsa-geo-consent";
@@ -118,13 +112,13 @@ export function AtlasMap({ initialSiteId }: { initialSiteId?: string }) {
 
   const completedStates = useMemo(() => [...new Set(myGeneratedTrails
     .filter((trail) => trail.progressStatus === "completed")
-    .flatMap((trail) => tripStates(trail.answers)))], [myGeneratedTrails]);
+    .flatMap((trail) => trail.states))], [myGeneratedTrails]);
   const regionStatuses = useMemo(() => {
     const result: Partial<Record<string, MapRegionStatus>> = {};
     const priority: Record<MapRegionStatus, number> = { locked: 0, assigned: 1, in_progress: 2, completed: 3 };
     for (const trail of myGeneratedTrails) {
       const status: MapRegionStatus = trail.progressStatus === "completed" ? "completed" : trail.progressStatus === "in_progress" ? "in_progress" : "assigned";
-      for (const name of tripStates(trail.answers)) {
+      for (const name of trail.states) {
         const regionName = reliefStates.find((item) => item.name === name)?.region;
         if (regionName && priority[status] > priority[result[regionName] ?? "locked"]) result[regionName] = status;
       }

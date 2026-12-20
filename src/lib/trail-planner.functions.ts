@@ -12,40 +12,10 @@ import {
   type PlannerPlace,
   type TripAnswers,
 } from "./trail-planner";
+import { inferPlaceState, statesByTrailFromPlaces } from "./trail-state";
 
 const PAGE_SIZE = 200;
 const FALLBACK_IMAGE = "/favicon.png";
-const STATE_CODES: Record<string, string> = {
-  tn: "Tamil Nadu", ka: "Karnataka", mp: "Madhya Pradesh", cg: "Chhattisgarh",
-  pb: "Punjab", uk: "Uttarakhand", gj: "Gujarat", ar: "Arunachal Pradesh",
-  as: "Assam", mn: "Manipur", ml: "Meghalaya", mz: "Mizoram", nl: "Nagaland",
-  tr: "Tripura", wb: "West Bengal", od: "Odisha", br: "Bihar", jh: "Jharkhand",
-  mh: "Maharashtra", rj: "Rajasthan", up: "Uttar Pradesh", hp: "Himachal Pradesh",
-  hr: "Haryana", dl: "Delhi", jk: "Jammu and Kashmir", la: "Ladakh", ga: "Goa",
-  kl: "Kerala", ap: "Andhra Pradesh", ts: "Telangana", sk: "Sikkim",
-};
-
-const SINGLE_STATE_TRAILS: Record<string, string> = {
-  "chettinad-spice-trail": "Tamil Nadu",
-  "bhuj-craft-villages": "Gujarat",
-  "kumaoni-festival-loop": "Uttarakhand",
-  "five-rivers-heritage": "Punjab",
-};
-
-function stateFromPlace(place: string, trailSlug: string): string | null {
-  const text = place.toLocaleLowerCase();
-  const fullName = reliefStates
-    .map((state) => state.name)
-    .sort((a, b) => b.length - a.length)
-    .find((state) => text.includes(state.toLocaleLowerCase()));
-  if (fullName) return fullName;
-
-  const codeMatch = text.match(/(?:,|\s)\s*([a-z]{2})\s*$/i);
-  const code = codeMatch?.[1]?.toLocaleLowerCase();
-  if (code && STATE_CODES[code]) return STATE_CODES[code];
-  return SINGLE_STATE_TRAILS[trailSlug] ?? null;
-}
-
 function staticDetails(trailSlug: string, stopIndex: number) {
   return getTrail(trailSlug)?.stops[stopIndex] ?? null;
 }
@@ -77,7 +47,7 @@ async function loadPlannerPlaces(): Promise<PlannerPlace[]> {
       lat: row.lat,
       lng: row.lng,
       category: row.category,
-      state: row.state ?? stateFromPlace(row.place, row.trail_slug),
+      state: row.state ?? inferPlaceState(row.place, row.trail_slug),
       district: row.district,
       tags: [...new Set([...(row.tags ?? []), ...(trail?.kind ? [trail.kind] : [])])],
       offbeatScore: row.offbeat_score,
@@ -289,17 +259,36 @@ export const listMyGeneratedTrails = createServerFn({ method: "GET" })
     if (error) throw new Error("Your saved trails could not be loaded.");
     const ids = (trails ?? []).map((trail) => trail.id);
     const { data: progress } = ids.length ? await context.supabase.from("generated_trail_progress").select("trail_id, status").eq("user_id", context.userId).in("trail_id", ids) : { data: [] };
-    const { data: stops } = ids.length ? await context.supabase.from("generated_trail_stops").select("trail_id, place_id, day_number, place:heritage_sites(state)").in("trail_id", ids) : { data: [] };
     const progressById = new Map((progress ?? []).map((row) => [row.trail_id, row.status]));
-    const statesById = new Map<string, Set<string>>();
-    for (const stop of stops ?? []) {
-      const state = stop.place?.state;
-      if (!state) continue;
-      const list = statesById.get(stop.trail_id) ?? new Set<string>();
-      list.add(state);
-      statesById.set(stop.trail_id, list);
+    const stateRows: Array<{ trailId: string; place: { state: string | null; place: string; trailSlug: string } | null }> = [];
+    if (ids.length) {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      for (let offset = 0; ; offset += 500) {
+        const { data: stopPage, error: stopsError } = await context.supabase.from("generated_trail_stops")
+          .select("id, trail_id, place_id").in("trail_id", ids).order("id", { ascending: true }).range(offset, offset + 499);
+        if (stopsError) throw new Error("Saved trail locations could not be loaded.");
+        const page = stopPage ?? [];
+        const placeIds = [...new Set(page.map((stop) => stop.place_id))];
+        const placesById = new Map<string, { state: string | null; place: string; trail_slug: string }>();
+        for (let placeOffset = 0; placeOffset < placeIds.length; placeOffset += 500) {
+          const placeIdPage = placeIds.slice(placeOffset, placeOffset + 500);
+          const { data: placePage, error: placesError } = await supabaseAdmin.from("heritage_sites")
+            .select("id, state, place, trail_slug").in("id", placeIdPage);
+          if (placesError) throw new Error("Saved trail locations could not be resolved.");
+          for (const place of placePage ?? []) placesById.set(place.id, place);
+        }
+        for (const stop of page) {
+          const place = placesById.get(stop.place_id);
+          stateRows.push({
+            trailId: stop.trail_id,
+            place: place ? { state: place.state, place: place.place, trailSlug: place.trail_slug } : null,
+          });
+        }
+        if (page.length < 500) break;
+      }
     }
-    return (trails ?? []).map((trail) => ({ ...trail, progressStatus: progressById.get(trail.id) ?? trail.status, states: [...(statesById.get(trail.id) ?? [])] }));
+    const statesById = statesByTrailFromPlaces(stateRows);
+    return (trails ?? []).map((trail) => ({ ...trail, progressStatus: progressById.get(trail.id) ?? trail.status, states: statesById.get(trail.id) ?? [] }));
   });
 
 export const getGeneratedTrailEchoContext = createServerFn({ method: "GET" })

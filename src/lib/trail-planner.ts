@@ -331,13 +331,21 @@ export function buildTrailPreview(places: PlannerPlace[], answers: TripAnswers, 
       || (answers.shoppingDays.length === 0 && dayNumber === 1 && answers.vibes.includes("Shopping and markets"));
     const shoppingPreference = answers.vibes.includes("Shopping and markets") || answers.shoppingCategories.length > 0;
     const shoppingCandidates = dayCandidates.filter((place) => isShoppingPlace(place, answers.shoppingCategories));
-    if (shoppingDay && shoppingCandidates.length && !shoppingCandidates.some((place) => isMarketOpenOnDate(place, date))) marketsSkippedForWeeklyClosure = true;
+    const openShoppingCandidates = shoppingCandidates.filter((place) => isMarketOpenOnDate(place, date));
+    if (shoppingDay && shoppingCandidates.some((place) => normalized(place.category) === "market" && !isMarketOpenOnDate(place, date))) {
+      marketsSkippedForWeeklyClosure = true;
+    }
+    const nonShoppingCandidates = dayCandidates.filter((place) => !isShoppingPlace(place, []));
     const dayPool = shoppingDay
-      ? shoppingCandidates.filter((place) => isMarketOpenOnDate(place, date))
-      : shoppingPreference ? dayCandidates.filter((place) => !isShoppingPlace(place, answers.shoppingCategories)) : dayCandidates;
+      ? openShoppingCandidates.length ? [...openShoppingCandidates, ...nonShoppingCandidates] : nonShoppingCandidates
+      : shoppingPreference ? nonShoppingCandidates : dayCandidates;
     const dayState = dayPool[0]?.state ?? null;
     const sameState = dayState ? dayPool.filter((place) => place.state === dayState) : [];
     let order = nearestFirst(sameState, dayNumber === 1 ? answers.startCity : "");
+    if (shoppingDay && openShoppingCandidates.length) {
+      const preferredIds = new Set(openShoppingCandidates.filter((place) => place.state === dayState).map((place) => place.id));
+      order = order.sort((a, b) => Number(!preferredIds.has(a.id)) - Number(!preferredIds.has(b.id)));
+    }
     order = order.slice(0, maxPerDay);
     let travelTotalKm = 0;
     const selected: PlannerPlace[] = [];
