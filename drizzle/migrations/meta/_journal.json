@@ -78,6 +78,13 @@
       "when": 1795593033149,
       "tag": "0010_heritage_sites_server_only",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797751642309,
+      "tag": "0011_tighten_routine_permissions",
+      "breakpoints": true
     }
   ]
 }

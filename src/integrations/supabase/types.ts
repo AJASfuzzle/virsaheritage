@@ -21,6 +21,7 @@ export type Database = {
           unlocked_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           id?: string
@@ -43,6 +44,7 @@ export type Database = {
           owner_user_id: string | null
           paired_at: string | null
         }
+        ComputedFields: never
         Insert: {
           device_key_hash: string
           id?: string
@@ -67,6 +69,7 @@ export type Database = {
           status: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           capture_id?: string | null
           created_at?: string
@@ -91,6 +94,7 @@ export type Database = {
           preview_until: string | null
           preview_updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           id?: number
           last_seen?: string | null
@@ -116,6 +120,7 @@ export type Database = {
           role: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           capture_id: string
           content: string
@@ -154,6 +159,7 @@ export type Database = {
           monument_name: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           confidence?: number | null
           created_at?: string
@@ -188,6 +194,7 @@ export type Database = {
           trail_slug: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           delta: number
@@ -217,6 +224,7 @@ export type Database = {
           parent_comment_id: string | null
           post_id: string
         }
+        ComputedFields: never
         Insert: {
           author_id: string
           content: string
@@ -256,6 +264,7 @@ export type Database = {
           follower_id: string
           following_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           follower_id: string
@@ -274,6 +283,7 @@ export type Database = {
           post_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           post_id: string
@@ -304,7 +314,7 @@ export type Database = {
           id: string
           likes_count: number
           location: string | null
-          media: Json
+          media: NonNullable<Json>
           media_type: string
           saves_count: number
           state: string | null
@@ -316,6 +326,7 @@ export type Database = {
           title: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           author_id: string
           caption?: string | null
@@ -325,7 +336,7 @@ export type Database = {
           id?: string
           likes_count?: number
           location?: string | null
-          media?: Json
+          media?: NonNullable<Json>
           media_type?: string
           saves_count?: number
           state?: string | null
@@ -346,7 +357,7 @@ export type Database = {
           id?: string
           likes_count?: number
           location?: string | null
-          media?: Json
+          media?: NonNullable<Json>
           media_type?: string
           saves_count?: number
           state?: string | null
@@ -366,6 +377,7 @@ export type Database = {
           post_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           post_id: string
@@ -398,6 +410,7 @@ export type Database = {
           stop_index: number
           trail_slug: string
         }
+        ComputedFields: never
         Insert: {
           coin_reward?: number
           id?: string
@@ -428,6 +441,7 @@ export type Database = {
           created_at: string
           story_id: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           created_at?: string
@@ -457,6 +471,7 @@ export type Database = {
           username: string | null
           website: string | null
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           banner_url?: string | null
@@ -500,6 +515,7 @@ export type Database = {
           reward_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           coins_spent: number
           created_at?: string
@@ -539,6 +555,7 @@ export type Database = {
           stock: number | null
           title: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           category: string
@@ -577,6 +594,7 @@ export type Database = {
           trail_slug: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           checked_in_at?: string
           distance_m?: number | null
@@ -616,6 +634,7 @@ export type Database = {
           source_hash: string
           translated: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           lang: string
@@ -636,6 +655,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           balance?: number
           updated_at?: string
@@ -656,6 +676,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           categories?: string[]
           onboarded?: boolean
@@ -680,6 +701,7 @@ export type Database = {
           item_type: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -722,7 +744,7 @@ export type Database = {
         }[]
       }
       echo_public_authors: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           avatar_url: string
           full_name: string
@@ -732,8 +754,14 @@ export type Database = {
       }
       owns_virsa_cam: { Args: { _uid: string }; Returns: boolean }
       redeem_reward: { Args: { _reward_id: string }; Returns: Json }
-      virsa_cam_request_preview: { Args: never; Returns: undefined }
-      virsa_cam_stop_preview: { Args: never; Returns: undefined }
+      virsa_cam_request_preview: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      virsa_cam_stop_preview: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never
