@@ -3,6 +3,7 @@ import { Output, streamText } from "ai";
 import { z } from "zod";
 import { createLovableAiGatewayRunIdFetch } from "./translation-run-id.server.ts";
 import { isOwnedEchoStoragePath, storagePathFromSignedUrl } from "./echoes-media";
+import { isJpegPayload } from "./jpeg-validation";
 
 // VIRSA Cam is English-only.
 export const langName = (_l: string) => "English";
@@ -14,10 +15,6 @@ const identifySchema = z.object({
   confidence: z.number(),
 });
 export type Identification = z.infer<typeof identifySchema>;
-
-export function isJpegPayload(bytes: Uint8Array): boolean {
-  return bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
-}
 
 async function admin() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

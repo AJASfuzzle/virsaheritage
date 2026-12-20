@@ -1,8 +1,14 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { phraseAudioCachePath } from "./tts-phrase";
 
 // Default warm female voice - Sarah from ElevenLabs.
 const DEFAULT_VOICE_ID = "EXAVITQu4vr4xnSDxMaL";
+const MAX_CACHED_AUDIO_BYTES = 2 * 1024 * 1024;
+
+function audioDataUri(bytes: Uint8Array) {
+  return `data:audio/mpeg;base64,${Buffer.from(bytes).toString("base64")}`;
+}
 
 export const synthesizePhrase = createServerFn({ method: "POST" })
   .inputValidator((data) =>
@@ -22,6 +28,13 @@ export const synthesizePhrase = createServerFn({ method: "POST" })
     if (!apiKey) throw new Error("ELEVENLABS_API_KEY missing - connect ElevenLabs.");
 
     const voiceId = phrase.voiceId || DEFAULT_VOICE_ID;
+    const cachePath = await phraseAudioCachePath(data.languageName, phrase.text, voiceId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const audioCache = supabaseAdmin.storage.from("kitab-audio-cache");
+    const { data: cached } = await audioCache.download(cachePath);
+    if (cached && cached.size > 0 && cached.size <= MAX_CACHED_AUDIO_BYTES) {
+      return { audio: audioDataUri(new Uint8Array(await cached.arrayBuffer())) };
+    }
 
     const res = await fetch(
       `https://api.elevenlabs.io/v1/text-to-speech/${voiceId}?output_format=mp3_44100_128`,
@@ -54,7 +67,14 @@ export const synthesizePhrase = createServerFn({ method: "POST" })
       throw new Error("Audio is unavailable right now. Please try again.");
     }
 
-    const buf = await res.arrayBuffer();
-    const base64 = Buffer.from(buf).toString("base64");
-    return { audio: `data:audio/mpeg;base64,${base64}` };
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    if (bytes.length === 0 || bytes.length > MAX_CACHED_AUDIO_BYTES) {
+      throw new Error("Audio response is too large to cache safely.");
+    }
+    const { error: cacheError } = await audioCache.upload(cachePath, bytes, {
+      contentType: "audio/mpeg",
+      upsert: true,
+    });
+    if (cacheError) console.error("[Kitab speech] audio cache write failed", cacheError.message);
+    return { audio: audioDataUri(bytes) };
   });

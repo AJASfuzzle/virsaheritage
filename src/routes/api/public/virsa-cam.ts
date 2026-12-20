@@ -69,7 +69,7 @@ export const Route = createFileRoute("/api/public/virsa-cam")({
           const state = await pollState();
           const frame = await readBodyAtMost(request, 300_000);
           if (!frame?.length) return json({ capture: state.capture, preview: state.preview, error: "Send a small JPEG under 300 KB" }, 413);
-          const { isJpegPayload } = await import("@/lib/virsa-cam.server");
+          const { isJpegPayload } = await import("@/lib/jpeg-validation");
           if (!isJpegPayload(frame)) return json({ capture: state.capture, preview: state.preview, error: "Camera preview must be a JPEG image" }, 415);
           if (!state.preview) return json({ capture: state.capture, preview: false });
           let bin = "";
@@ -87,7 +87,7 @@ export const Route = createFileRoute("/api/public/virsa-cam")({
         if (url.searchParams.get("mode") !== "upload") return json({ error: "Unknown mode" }, 400);
         const bytes = await readBodyAtMost(request, 10_000_000);
         if (!bytes?.length) return json({ error: "Send a JPEG under 10 MB" }, 413);
-        const { isJpegPayload } = await import("@/lib/virsa-cam.server");
+        const { isJpegPayload } = await import("@/lib/jpeg-validation");
         if (!isJpegPayload(bytes)) return json({ error: "Camera captures must be JPEG images." }, 415);
         try {
           const { identifyAndSave } = await import("@/lib/virsa-cam.server");

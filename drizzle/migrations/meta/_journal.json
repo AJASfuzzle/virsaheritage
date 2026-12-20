@@ -113,6 +113,13 @@
       "when": 1797752483236,
       "tag": "0015_store_private_capture_paths",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1797757610356,
+      "tag": "0016_keep_kitab_audio_cache_private",
+      "breakpoints": true
     }
   ]
 }

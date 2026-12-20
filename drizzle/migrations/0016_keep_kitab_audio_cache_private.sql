@@ -1,0 +1,1 @@
+CREATE POLICY "kitab audio cache is server only" ON storage.objects FOR ALL TO anon, authenticated USING (bucket_id = 'kitab-audio-cache' AND false) WITH CHECK (bucket_id = 'kitab-audio-cache' AND false);
