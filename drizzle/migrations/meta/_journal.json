@@ -120,6 +120,27 @@
       "when": 1797757610356,
       "tag": "0016_keep_kitab_audio_cache_private",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797765328246,
+      "tag": "0017_add_personal_trails_and_echo_review",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797765353329,
+      "tag": "0018_index_generated_trail_start_place",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797765484300,
+      "tag": "0019_secure_generated_trail_checkins",
+      "breakpoints": true
     }
   ]
 }

@@ -1,0 +1,56 @@
+import { describe, expect, it } from "vitest";
+import { buildTrailPreview, canMarkGeneratedTrailComplete, haversineKm, tripAnswersSchema, validateTripDates, type PlannerPlace } from "./trail-planner";
+
+const answers = tripAnswersSchema.parse({
+  travelerType: "Solo", travelerCount: "1", accessibilityFlag: false,
+  states: ["Tamil Nadu"], suggestStates: false,
+  startDate: "2027-01-10", endDate: "2027-01-11", datesFlexible: false,
+  startCity: "Anywhere in my states", vibes: ["Heritage and culture"],
+  shoppingDays: [], shoppingCategories: [], adventureIntensity: "", nightActivities: [],
+  recognition: "A mix", dayRhythm: "Easy mornings", includeRestBreak: false,
+  pace: "Balanced", budget: "Comfortable", stayStyle: "No preference",
+  transport: "Mix of everything", diets: ["No preference"], allergies: [], allergyOther: "",
+  cuisines: [], spice: "Medium", translationLanguage: "en", addLocalPhraseAudio: false,
+});
+
+function place(id: string, state: string, lat: number, lng: number): PlannerPlace {
+  return {
+    id, trailSlug: "test", stopIndex: Number(id), name: `Stop ${id}`, place: state,
+    lat, lng, category: "heritage_site", state, district: null, tags: [], offbeatScore: null,
+    avgVisitMinutes: null, bestTimeOfDay: null, weeklyOffDays: [], openingHoursNote: null,
+    dietaryTags: [], cuisineTags: [], spiceLevel: null, priceBand: null, accessible: null,
+    shoppingCategories: [], verified: false, sourceKind: "virsa_archive", shortHeritageNote: null,
+    localPhraseId: null, imageUrl: null, curatedBlurb: null,
+  };
+}
+
+describe("VIRSA trip planner rules", () => {
+  it("accepts inclusive trips up to 21 days and rejects longer or past ranges", () => {
+    expect(validateTripDates("2027-01-01", "2027-01-21", new Date("2026-12-01T00:00:00Z"))).toBe(true);
+    expect(validateTripDates("2027-01-01", "2027-01-22", new Date("2026-12-01T00:00:00Z"))).toBe(false);
+    expect(validateTripDates("2026-11-30", "2026-12-01", new Date("2026-12-01T00:00:00Z"))).toBe(false);
+  });
+
+  it("returns only places that exist in the supplied catalogue and keeps a day within one state", () => {
+    const catalogue = [place("1", "Tamil Nadu", 10, 78), place("2", "Tamil Nadu", 10.1, 78.1), place("3", "Karnataka", 15, 76)];
+    const result = buildTrailPreview(catalogue, answers);
+    const ids = result.days.flatMap((day) => day.stops.map((stop) => stop.place.id));
+    expect(ids.every((id) => catalogue.some((candidate) => candidate.id === id))).toBe(true);
+    expect(result.days.every((day) => new Set(day.stops.map((stop) => stop.place.state)).size <= 1)).toBe(true);
+    expect(ids).not.toContain("3");
+  });
+
+  it("does not claim dietary suitability when the catalogue has no verified meal data", () => {
+    const result = buildTrailPreview([place("1", "Tamil Nadu", 10, 78)], {
+      ...answers, diets: ["Jain"], cuisines: ["South Indian"],
+    });
+    expect(result.warnings.some((warning) => warning.includes("dietary, and allergy details"))).toBe(true);
+  });
+
+  it("uses great-circle distance and completes only after at least one required stop", () => {
+    expect(haversineKm({ lat: 0, lng: 0 }, { lat: 0, lng: 1 })).toBeGreaterThan(110);
+    expect(canMarkGeneratedTrailComplete(2, 1)).toBe(false);
+    expect(canMarkGeneratedTrailComplete(2, 2)).toBe(true);
+    expect(canMarkGeneratedTrailComplete(0, 0)).toBe(false);
+  });
+});

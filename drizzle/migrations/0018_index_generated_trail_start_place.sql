@@ -1,0 +1,1 @@
+CREATE INDEX generated_trails_start_place_idx ON public.generated_trails (start_place_id);

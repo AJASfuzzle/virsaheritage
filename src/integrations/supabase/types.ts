@@ -402,11 +402,14 @@ export type Database = {
           category: string | null
           comments_count: number
           created_at: string
+          featured: boolean
           id: string
           likes_count: number
           location: string | null
           media: NonNullable<Json>
           media_type: string
+          moderation_status: string
+          post_type: string
           saves_count: number
           state: string | null
           status: string
@@ -424,11 +427,14 @@ export type Database = {
           category?: string | null
           comments_count?: number
           created_at?: string
+          featured?: boolean
           id?: string
           likes_count?: number
           location?: string | null
           media?: NonNullable<Json>
           media_type?: string
+          moderation_status?: string
+          post_type?: string
           saves_count?: number
           state?: string | null
           status?: string
@@ -445,11 +451,14 @@ export type Database = {
           category?: string | null
           comments_count?: number
           created_at?: string
+          featured?: boolean
           id?: string
           likes_count?: number
           location?: string | null
           media?: NonNullable<Json>
           media_type?: string
+          moderation_status?: string
+          post_type?: string
           saves_count?: number
           state?: string | null
           status?: string
@@ -489,40 +498,320 @@ export type Database = {
           },
         ]
       }
-      heritage_sites: {
+      generated_trail_checkins: {
         Row: {
-          coin_reward: number
+          checked_at: string
+          distance_m: number
           id: string
           lat: number
           lng: number
-          name: string
-          place: string
-          radius_m: number
-          stop_index: number
-          trail_slug: string
+          stop_id: string
+          user_id: string
         }
         ComputedFields: never
         Insert: {
-          coin_reward?: number
+          checked_at?: string
+          distance_m: number
           id?: string
           lat: number
           lng: number
-          name: string
-          place: string
-          radius_m?: number
-          stop_index: number
-          trail_slug: string
+          stop_id: string
+          user_id: string
         }
         Update: {
-          coin_reward?: number
+          checked_at?: string
+          distance_m?: number
           id?: string
           lat?: number
           lng?: number
-          name?: string
-          place?: string
+          stop_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "generated_trail_checkins_stop_id_fkey"
+            columns: ["stop_id"]
+            isOneToOne: false
+            referencedRelation: "generated_trail_stops"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "generated_trail_checkins_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      generated_trail_progress: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          id: string
+          started_at: string | null
+          status: string
+          trail_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          started_at?: string | null
+          status?: string
+          trail_id: string
+          user_id: string
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          started_at?: string | null
+          status?: string
+          trail_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "generated_trail_progress_trail_id_fkey"
+            columns: ["trail_id"]
+            isOneToOne: false
+            referencedRelation: "generated_trails"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "generated_trail_progress_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      generated_trail_stops: {
+        Row: {
+          checkin_radius_m: number
+          created_at: string
+          day_number: number
+          heritage_note: string | null
+          id: string
+          local_phrase: string | null
+          local_phrase_language: string | null
+          place_id: string
+          planned_time: string
+          required: boolean
+          safety_note: string | null
+          stop_order: number
+          trail_id: string
+          travel_minutes_from_previous: number
+          why_it_fits: string
+        }
+        ComputedFields: never
+        Insert: {
+          checkin_radius_m?: number
+          created_at?: string
+          day_number: number
+          heritage_note?: string | null
+          id?: string
+          local_phrase?: string | null
+          local_phrase_language?: string | null
+          place_id: string
+          planned_time: string
+          required?: boolean
+          safety_note?: string | null
+          stop_order: number
+          trail_id: string
+          travel_minutes_from_previous?: number
+          why_it_fits: string
+        }
+        Update: {
+          checkin_radius_m?: number
+          created_at?: string
+          day_number?: number
+          heritage_note?: string | null
+          id?: string
+          local_phrase?: string | null
+          local_phrase_language?: string | null
+          place_id?: string
+          planned_time?: string
+          required?: boolean
+          safety_note?: string | null
+          stop_order?: number
+          trail_id?: string
+          travel_minutes_from_previous?: number
+          why_it_fits?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "generated_trail_stops_place_id_fkey"
+            columns: ["place_id"]
+            isOneToOne: false
+            referencedRelation: "heritage_sites"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "generated_trail_stops_trail_id_fkey"
+            columns: ["trail_id"]
+            isOneToOne: false
+            referencedRelation: "generated_trails"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      generated_trails: {
+        Row: {
+          answers: NonNullable<Json>
+          created_at: string
+          daily_summaries: NonNullable<Json>
+          end_date: string
+          fallback_used: boolean
+          id: string
+          start_date: string
+          start_place_id: string | null
+          status: string
+          tagline: string
+          title: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          answers: NonNullable<Json>
+          created_at?: string
+          daily_summaries?: NonNullable<Json>
+          end_date: string
+          fallback_used?: boolean
+          id?: string
+          start_date: string
+          start_place_id?: string | null
+          status?: string
+          tagline: string
+          title: string
+          user_id: string
+        }
+        Update: {
+          answers?: NonNullable<Json>
+          created_at?: string
+          daily_summaries?: NonNullable<Json>
+          end_date?: string
+          fallback_used?: boolean
+          id?: string
+          start_date?: string
+          start_place_id?: string | null
+          status?: string
+          tagline?: string
+          title?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "generated_trails_start_place_id_fkey"
+            columns: ["start_place_id"]
+            isOneToOne: false
+            referencedRelation: "heritage_sites"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "generated_trails_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      heritage_sites: {
+        Row: {
+          accessible: boolean | null
+          avg_visit_minutes: number | null
+          best_time_of_day: string | null
+          category: string
+          coin_reward: number
+          cuisine_tags: string[]
+          dietary_tags: string[]
+          district: string | null
+          id: string
+          lat: number
+          lng: number
+          local_phrase_id: string | null
+          name: string
+          offbeat_score: number | null
+          opening_hours_note: string | null
+          place: string
+          price_band: number | null
+          radius_m: number
+          shopping_categories: string[]
+          short_heritage_note: string | null
+          source_kind: string
+          spice_level: string | null
+          state: string | null
+          stop_index: number
+          tags: string[]
+          trail_slug: string
+          verified: boolean
+          weekly_off_days: string[]
+        }
+        ComputedFields: never
+        Insert: {
+          accessible?: boolean | null
+          avg_visit_minutes?: number | null
+          best_time_of_day?: string | null
+          category?: string
+          coin_reward?: number
+          cuisine_tags?: string[]
+          dietary_tags?: string[]
+          district?: string | null
+          id?: string
+          lat: number
+          lng: number
+          local_phrase_id?: string | null
+          name: string
+          offbeat_score?: number | null
+          opening_hours_note?: string | null
+          place: string
+          price_band?: number | null
           radius_m?: number
+          shopping_categories?: string[]
+          short_heritage_note?: string | null
+          source_kind?: string
+          spice_level?: string | null
+          state?: string | null
+          stop_index: number
+          tags?: string[]
+          trail_slug: string
+          verified?: boolean
+          weekly_off_days?: string[]
+        }
+        Update: {
+          accessible?: boolean | null
+          avg_visit_minutes?: number | null
+          best_time_of_day?: string | null
+          category?: string
+          coin_reward?: number
+          cuisine_tags?: string[]
+          dietary_tags?: string[]
+          district?: string | null
+          id?: string
+          lat?: number
+          lng?: number
+          local_phrase_id?: string | null
+          name?: string
+          offbeat_score?: number | null
+          opening_hours_note?: string | null
+          place?: string
+          price_band?: number | null
+          radius_m?: number
+          shopping_categories?: string[]
+          short_heritage_note?: string | null
+          source_kind?: string
+          spice_level?: string | null
+          state?: string | null
           stop_index?: number
+          tags?: string[]
           trail_slug?: string
+          verified?: boolean
+          weekly_off_days?: string[]
         }
         Relationships: []
       }
@@ -673,6 +962,34 @@ export type Database = {
         }
         Relationships: []
       }
+      trail_fun_facts: {
+        Row: {
+          created_at: string
+          id: string
+          source: string
+          state: string | null
+          text: string
+          verified: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          source: string
+          state?: string | null
+          text: string
+          verified?: boolean
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          source?: string
+          state?: string | null
+          text?: string
+          verified?: boolean
+        }
+        Relationships: []
+      }
       trail_progress: {
         Row: {
           checked_in_at: string
@@ -784,6 +1101,28 @@ export type Database = {
         }
         Relationships: []
       }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          role: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_saves: {
         Row: {
           created_at: string
@@ -818,11 +1157,14 @@ export type Database = {
           category: string | null
           comments_count: number | null
           created_at: string | null
+          featured: boolean | null
           id: string | null
           likes_count: number | null
           location: string | null
           media: Json | null
           media_type: string | null
+          moderation_status: string | null
+          post_type: string | null
           saves_count: number | null
           state: string | null
           status: string | null
@@ -840,6 +1182,10 @@ export type Database = {
     Functions: {
       checkin_at_site: {
         Args: { _force?: boolean; _lat: number; _lng: number; _site_id: string }
+        Returns: Json
+      }
+      checkin_generated_stop: {
+        Args: { _lat: number; _lng: number; _stop_id: string }
         Returns: Json
       }
       echo_follow_counts: {
