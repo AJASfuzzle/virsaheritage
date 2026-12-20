@@ -53,6 +53,7 @@ export const deleteMyAccount = createServerFn({ method: "POST" })
 
     const { data: ownedDevice } = await supabaseAdmin.from("camera_devices").select("id").eq("owner_user_id", userId).maybeSingle();
     if (ownedDevice) await supabaseAdmin.from("camera_status").update({ preview_until: null, preview_jpeg: null }).eq("id", 1);
+    await supabaseAdmin.from("trail_stop_reviews").delete().eq("user_id", userId);
     await supabaseAdmin.from("camera_requests").delete().eq("user_id", userId);
     await supabaseAdmin.from("capture_messages").delete().eq("user_id", userId);
     await supabaseAdmin.from("captures").delete().eq("user_id", userId);

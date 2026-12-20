@@ -16,7 +16,7 @@ import {
   Focus, Route as RouteIcon,
 } from "lucide-react";
 import { toast } from "sonner";
-import { ReliefScene, type ReliefHandle, type MapRouteStop, type MapRegionStatus } from "./ReliefScene";
+import { ReliefScene, type ReliefHandle, type MapRouteStop, type MapRegionStatus, type MapGuideStop, type MapGuideSegment } from "./ReliefScene";
 import { reliefStates, REGIONS, containsPoint, type Region } from "./relief-data";
 import "./relief.css";
 import { listAllSites } from "@/lib/atlas.functions";
@@ -27,6 +27,10 @@ import { unifiedAtlasPins } from "@/lib/atlas-pins";
 import { categoryStyles, heritageCategories, type HeritageCategory, type HeritageSite } from "@/lib/heritage-sites";
 import { HeritageSitePanel } from "@/components/site/HeritageAtlas";
 import { getMyGeneratedTrail, listMyGeneratedTrails } from "@/lib/trail-planner.functions";
+import { listGuideStopsForAtlas } from "@/lib/guide-trails.functions";
+import { ATLAS_CHIPS, atlasChipFor, getGuideTrail, hasCoordinates, routeSegments, type AtlasChip } from "@/lib/guide-trails";
+import { MapsButton, StopFacts, StopTypeChip, VerifiedBadge } from "@/components/guide/StopBits";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 
 
 type Site = Awaited<ReturnType<typeof listAllSites>>[number];
@@ -73,7 +77,27 @@ export function AtlasMap({ initialSiteId }: { initialSiteId?: string }) {
   const [activeGeneratedTrailId, setActiveGeneratedTrailId] = useState<string | null>(null);
   const [selectedRouteStopId, setSelectedRouteStopId] = useState<string | null>(null);
 
+  const [guideChips, setGuideChips] = useState<AtlasChip[]>([]);
+  const [guideStopId, setGuideStopId] = useState<string | null>(null);
+
   const { user } = useAuth();
+  const fetchGuideStops = useServerFn(listGuideStopsForAtlas);
+  const { data: guideStops = [] } = useQuery({ queryKey: ["guide-atlas-stops"], queryFn: () => fetchGuideStops(), staleTime: 5 * 60 * 1000 });
+  const shownGuideStops = useMemo(() => guideStops.filter((stop) => {
+    if (!guideChips.length) return true;
+    const chip = atlasChipFor(stop.stop_type);
+    return chip !== null && guideChips.includes(chip);
+  }), [guideStops, guideChips]);
+  const guidePins: MapGuideStop[] = useMemo(() => shownGuideStops.filter(hasCoordinates).map((stop) => ({ id: stop.id, name: stop.name, lat: stop.lat, lng: stop.lng, stopOrder: stop.stop_order, type: stop.stop_type })), [shownGuideStops]);
+  const guideSegments: MapGuideSegment[] = useMemo(() => {
+    const shown = new Set(shownGuideStops.map((stop) => stop.id));
+    const slugs = [...new Set(guideStops.map((stop) => stop.trail_slug))];
+    return slugs.flatMap((slug) => routeSegments(guideStops.filter((stop) => stop.trail_slug === slug)))
+      .filter(([from, to]) => shown.has(from.id) && shown.has(to.id))
+      .map(([from, to]): MapGuideSegment => [{ lat: from.lat, lng: from.lng }, { lat: to.lat, lng: to.lng }]);
+  }, [guideStops, shownGuideStops]);
+  const guideStop = guideStops.find((stop) => stop.id === guideStopId) ?? null;
+  const fitGuide = () => { if (guidePins.length) reliefApi.current?.fit(guidePins.map(({ lat, lng }) => ({ lat, lng }))); };
   const fetchSites = useServerFn(listAllSites);
   const fetchState = useServerFn(getMyState);
   const checkIn = useServerFn(checkInAtSite);
@@ -279,6 +303,17 @@ export function AtlasMap({ initialSiteId }: { initialSiteId?: string }) {
         <button onClick={() => setActiveCategory(null)} aria-pressed={!activeCategory} className={`rounded-full px-3.5 py-1.5 text-xs border border-border ${!activeCategory ? "bg-foreground text-background" : "bg-card text-foreground"}`}>All sites</button>
         {heritageCategories.map((category) => <button key={category} onClick={() => setActiveCategory(activeCategory === category ? null : category)} aria-pressed={activeCategory === category} className={`rounded-full px-3.5 py-1.5 text-xs border border-border ${activeCategory === category ? "bg-foreground text-background" : "bg-card text-foreground"}`}>{category}</button>)}
       </div>
+      {guideStops.length > 0 && <section className="mb-3 rounded-2xl border border-border bg-card/55 p-3" aria-label="Hidden Gems trail stops">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-2 pr-1 text-xs font-medium"><i className="relief-guide-swatch" aria-hidden="true" /> Hidden Gems</span>
+          {ATLAS_CHIPS.map((chip) => { const active = guideChips.includes(chip.id); return <button key={chip.id} type="button" aria-pressed={active} onClick={() => setGuideChips(active ? guideChips.filter((id) => id !== chip.id) : [...guideChips, chip.id])} className={`rounded-full border border-border px-3.5 py-1.5 text-xs ${active ? "bg-foreground text-background" : "bg-card text-foreground"}`}>{chip.label}</button>; })}
+          {guidePins.length > 0 && <button type="button" onClick={fitGuide} className="rounded-full border border-primary/30 bg-primary/8 px-3.5 py-1.5 text-xs text-primary">Zoom to stops</button>}
+        </div>
+        <p className="mt-2 text-[11px] text-muted-foreground" role="status">{shownGuideStops.length} stops · {guidePins.length} on the map{guidePins.length < shownGuideStops.length ? " · the rest have no map position recorded yet" : ""}</p>
+        <details className="mt-2 text-xs"><summary className="cursor-pointer text-muted-foreground">Show stops</summary>
+          <div className="mt-2 flex flex-wrap gap-1.5">{shownGuideStops.map((stop) => <button key={stop.id} type="button" onClick={() => { setGuideStopId(stop.id); if (hasCoordinates(stop)) reliefApi.current?.locate(stop.lat, stop.lng); }} className="rounded-full border border-border bg-background/40 px-3 py-1.5 text-left hover:bg-accent/15">{stop.stop_order}. {stop.name}</button>)}</div>
+        </details>
+      </section>}
       {user && <div className="relative z-30 mb-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card/55 p-3">
         <button type="button" aria-expanded={myTrailsOpen} onClick={() => setMyTrailsOpen((open) => !open)} className="inline-flex min-h-10 items-center gap-2 rounded-full border border-primary/25 bg-primary/8 px-4 text-sm text-primary hover:bg-primary/15">
           <RouteIcon size={16}/> My trails <span className="rounded-full bg-background/70 px-2 py-0.5 text-xs">{myGeneratedTrails.length}</span>
@@ -301,7 +336,7 @@ export function AtlasMap({ initialSiteId }: { initialSiteId?: string }) {
         </details>
       </div>
       <div ref={stageRef} className="relief-stage" role="region" aria-label="Heritage Atlas map of India">
-        <ReliefScene selected={selectedState} hovered={hoveredState} region={region} onSelect={setSelectedState} onHover={setHoveredState} onReady={() => setReady(true)} api={reliefApi} userPos={userPos} signedIn={!!user} completedStates={completedStates} regionStatuses={regionStatuses} routeStops={routeStops} selectedRouteStopId={selectedRouteStopId} onRouteStopSelect={(stop) => { setSelectedRouteStopId(stop.id); reliefApi.current?.locate(stop.lat, stop.lng); }} />
+        <ReliefScene selected={selectedState} hovered={hoveredState} region={region} onSelect={setSelectedState} onHover={setHoveredState} onReady={() => setReady(true)} api={reliefApi} userPos={userPos} signedIn={!!user} completedStates={completedStates} regionStatuses={regionStatuses} routeStops={routeStops} selectedRouteStopId={selectedRouteStopId} onRouteStopSelect={(stop) => { setSelectedRouteStopId(stop.id); reliefApi.current?.locate(stop.lat, stop.lng); }} guideStops={guidePins} guideSegments={guideSegments} selectedGuideStopId={guideStopId} onGuideStopSelect={setGuideStopId} onGuideCluster={fitGuide} />
         <div className="relief-brand"><Compass size={30} strokeWidth={0.8} /><div><em>Bhārat</em><small>8°4′N – 37°6′N · 68°7′E – 97°25′E</small></div></div>
         {hoveredState && hoveredState !== selectedState && <div className="relief-tooltip">{hoveredState}</div>}
         <div className="relief-tools">
@@ -386,6 +421,18 @@ export function AtlasMap({ initialSiteId }: { initialSiteId?: string }) {
       </div>
 
       <p className="mt-3 text-[10px] text-muted-foreground">State outlines: <a href="https://github.com/RajShukla1/india-geojson" target="_blank" rel="noreferrer" className="underline">India GeoJSON</a> · CC BY 4.0 · simplified for display. Terrain: <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noreferrer" className="underline">Terrain Tiles</a> (SRTM, GMTED2010, ETOPO1). Imagery: NASA Blue Marble.</p>
+      <Dialog open={guideStop !== null} onOpenChange={(open) => { if (!open) setGuideStopId(null); }}>
+        <DialogContent aria-describedby={undefined} className="max-h-[85vh] overflow-y-auto rounded-3xl">
+          {guideStop && <>
+            <div className="flex flex-wrap items-center gap-2 pr-6"><StopTypeChip type={guideStop.stop_type} /><VerifiedBadge stop={guideStop} /></div>
+            <DialogTitle className="pr-6 font-display text-3xl">{guideStop.name}</DialogTitle>
+            <p className="text-xs text-muted-foreground">{getGuideTrail(guideStop.trail_slug)?.title} · Day {guideStop.day_number}</p>
+            {guideStop.photo_url && <img src={guideStop.photo_url} alt={guideStop.name} width={960} height={540} loading="lazy" className="aspect-[16/9] w-full rounded-2xl object-cover" />}
+            <StopFacts stop={guideStop} />
+            <div className="flex flex-wrap items-center gap-2"><MapsButton stop={guideStop} /><Link to="/trails/guide/$slug" params={{ slug: guideStop.trail_slug }} className="inline-flex min-h-10 items-center rounded-full bg-foreground/5 px-4 text-sm hover:bg-foreground/10">Open trail</Link></div>
+          </>}
+        </DialogContent>
+      </Dialog>
       <AnimatePresence>{heritageSelected && <HeritageSitePanel site={heritageSelected} onClose={() => setHeritageSelected(null)} />}</AnimatePresence>
       {/* Site detail dialog */}
       <AnimatePresence>

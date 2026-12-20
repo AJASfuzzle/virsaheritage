@@ -155,6 +155,13 @@
       "when": 1797772607000,
       "tag": "0021_hide_pending_echo_authors",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797775483720,
+      "tag": "0022_guided_trail_stops_legs_reviews",
+      "breakpoints": true
     }
   ]
 }
