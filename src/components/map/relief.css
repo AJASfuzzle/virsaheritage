@@ -54,3 +54,10 @@
 .relief-status-chip-locked { background: #88888818; color: #8a8b90; }
 @media (prefers-reduced-motion: reduce) { .relief-route-start { animation: none; } .relief-route-stop { transition: none; } .relief-region-completed { animation: none; opacity: 0; } }
 @media (max-width: 640px) { .relief-stage { min-height: 560px; height: 72vh; } .relief-state-panel { top: auto; left: 10px; right: 10px; bottom: 65px; width: auto; max-height: 42%; } .relief-state-cover { display: none; } .relief-state-content { padding: 15px 18px; } .relief-state-close { position: sticky; float: right; margin: 10px; } .relief-hint { left: auto; right: 16px; transform: none; font-size: 8px; letter-spacing: .1em; } }
+
+.relief-guide-pin { display: grid; width: 28px; height: 28px; place-items: center; border: 1.5px solid #eafff8; border-radius: 50%; background: #1f8a70; color: #fff; box-shadow: 0 3px 10px #0009; font: 700 11px/1 var(--font-sans); cursor: pointer; transition: transform .18s ease, box-shadow .18s ease; }
+.relief-guide-pin svg { width: 15px; height: 15px; }
+.relief-guide-pin:hover, .relief-guide-pin:focus-visible, .relief-guide-pin.is-selected { transform: scale(1.2); box-shadow: 0 0 0 4px #4fd1b055, 0 4px 14px #000b; outline: 2px solid #4fd1b0; outline-offset: 3px; }
+.relief-guide-cluster { width: 32px; height: 32px; }
+.relief-guide-swatch { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #1f8a70; box-shadow: 0 0 0 2px #4fd1b055; }
+@media (prefers-reduced-motion: reduce) { .relief-guide-pin { transition: none; } }
