@@ -498,6 +498,28 @@ export type Database = {
           },
         ]
       }
+      flight_clicks: {
+        Row: {
+          created_at: string
+          direction: string
+          id: string
+          trail_slug: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          direction: string
+          id?: string
+          trail_slug: string
+        }
+        Update: {
+          created_at?: string
+          direction?: string
+          id?: string
+          trail_slug?: string
+        }
+        Relationships: []
+      }
       generated_trail_checkins: {
         Row: {
           checked_at: string
@@ -993,6 +1015,51 @@ export type Database = {
         }
         Relationships: []
       }
+      trail_legs: {
+        Row: {
+          cost_note: string | null
+          created_at: string
+          duration_note: string | null
+          from_stop_id: string
+          id: string
+          mode: string | null
+          route_note: string | null
+          safety_note: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          cost_note?: string | null
+          created_at?: string
+          duration_note?: string | null
+          from_stop_id: string
+          id?: string
+          mode?: string | null
+          route_note?: string | null
+          safety_note?: string | null
+          updated_at?: string
+        }
+        Update: {
+          cost_note?: string | null
+          created_at?: string
+          duration_note?: string | null
+          from_stop_id?: string
+          id?: string
+          mode?: string | null
+          route_note?: string | null
+          safety_note?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trail_legs_from_stop_id_fkey"
+            columns: ["from_stop_id"]
+            isOneToOne: true
+            referencedRelation: "trail_stops"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       trail_progress: {
         Row: {
           checked_in_at: string
@@ -1037,6 +1104,139 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      trail_stop_reviews: {
+        Row: {
+          created_at: string
+          id: string
+          rating: number
+          review: string | null
+          status: string
+          stop_id: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          rating: number
+          review?: string | null
+          status?: string
+          stop_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          rating?: number
+          review?: string | null
+          status?: string
+          stop_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trail_stop_reviews_stop_id_fkey"
+            columns: ["stop_id"]
+            isOneToOne: false
+            referencedRelation: "trail_stops"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      trail_stops: {
+        Row: {
+          allergen_notes: string | null
+          best_time: string | null
+          budget_tier: string | null
+          cost_note: string | null
+          craft_type: string | null
+          created_at: string
+          day_number: number
+          diet_options: string[]
+          fair_price_note: string | null
+          fssai_seen: boolean
+          handmade_note: string | null
+          hygiene_notes: string | null
+          id: string
+          lat: number | null
+          lng: number | null
+          name: string
+          nearest_metro: string | null
+          open_days: string | null
+          photo_url: string | null
+          safety_notes: string | null
+          short_story: string | null
+          stop_order: number
+          stop_type: string
+          trail_slug: string
+          updated_at: string
+          verified_by_research: boolean
+          wheelchair_access: string
+        }
+        ComputedFields: never
+        Insert: {
+          allergen_notes?: string | null
+          best_time?: string | null
+          budget_tier?: string | null
+          cost_note?: string | null
+          craft_type?: string | null
+          created_at?: string
+          day_number?: number
+          diet_options?: string[]
+          fair_price_note?: string | null
+          fssai_seen?: boolean
+          handmade_note?: string | null
+          hygiene_notes?: string | null
+          id?: string
+          lat?: number | null
+          lng?: number | null
+          name: string
+          nearest_metro?: string | null
+          open_days?: string | null
+          photo_url?: string | null
+          safety_notes?: string | null
+          short_story?: string | null
+          stop_order: number
+          stop_type: string
+          trail_slug: string
+          updated_at?: string
+          verified_by_research?: boolean
+          wheelchair_access?: string
+        }
+        Update: {
+          allergen_notes?: string | null
+          best_time?: string | null
+          budget_tier?: string | null
+          cost_note?: string | null
+          craft_type?: string | null
+          created_at?: string
+          day_number?: number
+          diet_options?: string[]
+          fair_price_note?: string | null
+          fssai_seen?: boolean
+          handmade_note?: string | null
+          hygiene_notes?: string | null
+          id?: string
+          lat?: number | null
+          lng?: number | null
+          name?: string
+          nearest_metro?: string | null
+          open_days?: string | null
+          photo_url?: string | null
+          safety_notes?: string | null
+          short_story?: string | null
+          stop_order?: number
+          stop_type?: string
+          trail_slug?: string
+          updated_at?: string
+          verified_by_research?: boolean
+          wheelchair_access?: string
+        }
+        Relationships: []
       }
       translation_cache: {
         Row: {
@@ -1218,6 +1418,14 @@ export type Database = {
       }
       owns_virsa_cam: { Args: { _uid: string }; Returns: boolean }
       redeem_reward: { Args: { _reward_id: string }; Returns: Json }
+      trail_stop_rating_summary: {
+        Args: { _trail_slug: string }
+        Returns: {
+          average: number
+          rating_count: number
+          stop_id: string
+        }[]
+      }
       virsa_cam_request_preview: {
         Args: Record<PropertyKey, never>
         Returns: undefined
